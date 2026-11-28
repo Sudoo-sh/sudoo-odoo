@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0-20261112\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-16 10:21+0000\n"
-"PO-Revision-Date: 2026-11-16 10:21+0000\n"
+"POT-Creation-Date: 2026-11-28 16:30+0000\n"
+"PO-Revision-Date: 2026-11-28 16:30+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -16,9 +16,8 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. module: sudoo_crm
-#: model:ir.module.module,summary:base.module_sudoo_crm
-msgid ""
-"A Create demo button on opportunities: a live Odoo demo for each prospect"
+#: model:ir.model.fields.selection,name:sudoo_crm.selection__sudoo_preset__app__crm_lead
+msgid "CRM"
 msgstr ""
 
 #. module: sudoo_crm
@@ -27,12 +26,26 @@ msgid "Create demo"
 msgstr ""
 
 #. module: sudoo_crm
+#: model:ir.module.module,summary:base.module_sudoo_crm
+msgid ""
+"Create demo button on CRM opportunities: a live Odoo demo instance for every"
+" prospect (Sudoo.sh)"
+msgstr ""
+
+#. module: sudoo_crm
 #: model:ir.model.fields,field_description:sudoo_crm.field_crm_lead__display_name
+#: model:ir.model.fields,field_description:sudoo_crm.field_sudoo_preset__display_name
 msgid "Display Name"
 msgstr ""
 
 #. module: sudoo_crm
+#: model:ir.model.fields,help:sudoo_crm.field_sudoo_preset__crm_team_ids
+msgid "Empty: every sales team. Only used for presets offered in CRM."
+msgstr ""
+
+#. module: sudoo_crm
 #: model:ir.model.fields,field_description:sudoo_crm.field_crm_lead__id
+#: model:ir.model.fields,field_description:sudoo_crm.field_sudoo_preset__id
 msgid "ID"
 msgstr ""
 
@@ -48,11 +61,33 @@ msgid "Lead"
 msgstr ""
 
 #. module: sudoo_crm
+#: model:ir.model.fields,field_description:sudoo_crm.field_sudoo_preset__app
+msgid "Offered in"
+msgstr ""
+
+#. module: sudoo_crm
+#: model:ir.model.fields,field_description:sudoo_crm.field_sudoo_preset__crm_team_ids
+msgid "Sales teams"
+msgstr ""
+
+#. module: sudoo_crm
+#: model:ir.module.module,shortdesc:base.module_sudoo_crm
+msgid "Sudoo.sh CRM Demos"
+msgstr ""
+
+#. module: sudoo_crm
+#: model:ir.model,name:sudoo_crm.model_sudoo_preset
+msgid "Sudoo.sh instance preset"
+msgstr ""
+
+#. module: sudoo_crm
 #: model:ir.model.fields,field_description:sudoo_crm.field_crm_lead__sudoo_instance_ids
 msgid "Sudoo.sh instances"
 msgstr ""
 
 #. module: sudoo_crm
-#: model:ir.module.module,shortdesc:base.module_sudoo_crm
-msgid "Sudoo.sh – CRM Demo Instances"
+#: model:ir.model.fields,help:sudoo_crm.field_sudoo_preset__app
+msgid ""
+"Where the preset is offered. The CRM, Project and Helpdesk apps add their "
+"own choice."
 msgstr ""

@@ -11,11 +11,11 @@
                        decoration-info="status in ('creating', 'starting', 'busy')" decoration-warning="status == 'paused'"/>
                 <field name="odoo_version"/>
                 <field name="edition" optional="show"/>
-                <field name="branch" optional="show"/>
+                <field name="branch" optional="show" groups="sudoo_base.group_sudoo_team_lead"/>
                 <field name="url" widget="url" optional="show"/>
                 <field name="lifetime_days" optional="hide"/>
                 <field name="user_id" widget="many2one_avatar_user" optional="show"/>
-                <field name="server_id" optional="hide"/>
+                <field name="server_id" optional="hide" groups="sudoo_base.group_sudoo_team_lead"/>
                 <field name="company_id" groups="base.group_multi_company" optional="hide"/>
             </tree>
         </field>
@@ -29,17 +29,29 @@
                 <header>
                     <button name="action_open" type="object" string="Open" class="btn-primary" icon="fa-external-link"
                             invisible="not url or status not in ('online', 'paused')"/>
+                    <button name="action_send_link" type="object" string="Send demo link" icon="fa-envelope"
+                            invisible="not url or not res_model or status not in ('online', 'paused')"/>
                     <button name="action_start" type="object" string="Start" invisible="status not in ('paused', 'switched_off', 'stopped')"/>
-                    <button name="action_restart" type="object" string="Restart" invisible="status != 'online'"/>
                     <button name="action_pause" type="object" string="Pause" invisible="status != 'online'"/>
-                    <button name="action_backup" type="object" string="Back up" invisible="status not in ('online', 'paused')"/>
-                    <button name="action_extend" type="object" string="Extend lifetime" groups="sudoo_base.group_sudoo_manager"
+                    <button name="action_ask_more_time" type="object" string="Ask for more time"
+                            invisible="lifetime_days == 0 or status == 'deleted' or more_time_requested_by"/>
+                    <button name="action_restart" type="object" string="Restart" groups="sudoo_base.group_sudoo_team_lead"
+                            invisible="status != 'online'"/>
+                    <button name="action_backup" type="object" string="Back up" groups="sudoo_base.group_sudoo_team_lead"
+                            invisible="status not in ('online', 'paused')"/>
+                    <button name="action_extend" type="object" string="Give more time" groups="sudoo_base.group_sudoo_team_lead"
                             invisible="lifetime_days == 0 or status == 'deleted'"/>
+                    <button name="action_refuse_more_time" type="object" string="Refuse more time" groups="sudoo_base.group_sudoo_team_lead"
+                            invisible="not more_time_requested_by"/>
                     <button name="action_delete" type="object" string="Delete" groups="sudoo_base.group_sudoo_manager"
                             invisible="status in ('creating', 'deleted')"
                             confirm="Delete this instance? Odoo, its database and its files are removed; the panel keeps a backup."/>
                     <field name="status" widget="statusbar" statusbar_visible="creating,online,paused"/>
                 </header>
+                <div class="alert alert-info mb-0" role="status" invisible="not more_time_requested_by">
+                    More time was asked by <field name="more_time_requested_by" readonly="1" class="d-inline"/>;
+                    a team lead or an administrator decides.
+                </div>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
                         <button name="action_open_record" type="object" class="oe_stat_button" icon="fa-link"
@@ -53,15 +65,16 @@
                         <group string="Odoo">
                             <field name="odoo_version"/>
                             <field name="edition"/>
-                            <field name="source"/>
-                            <field name="repository" widget="url" invisible="source != 'repository'"/>
-                            <field name="branch" invisible="source != 'repository'"/>
+                            <field name="source" groups="sudoo_base.group_sudoo_team_lead"/>
+                            <field name="repository" widget="url" invisible="source != 'repository'"
+                                   groups="sudoo_base.group_sudoo_team_lead"/>
+                            <field name="branch" invisible="source != 'repository'" groups="sudoo_base.group_sudoo_team_lead"/>
                         </group>
                         <group string="Lifecycle">
                             <field name="lifetime_days"/>
                             <field name="panel_created_at"/>
                             <field name="user_id"/>
-                            <field name="server_id"/>
+                            <field name="server_id" groups="sudoo_base.group_sudoo_team_lead"/>
                             <field name="res_model" invisible="1"/>
                         </group>
                     </group>
@@ -80,14 +93,27 @@
         <field name="arch" type="xml">
             <search>
                 <field name="name"/>
-                <field name="branch"/>
+                <field name="branch" groups="sudoo_base.group_sudoo_team_lead"/>
                 <field name="user_id"/>
                 <filter name="mine" string="Mine" domain="[('user_id', '=', uid)]"/>
                 <filter name="active_instances" string="Not deleted" domain="[('status', '!=', 'deleted')]"/>
+                <filter name="more_time" string="More time asked" domain="[('more_time_requested_by', '!=', False)]"/>
                 <separator/>
                 <filter name="group_status" string="Status" context="{'group_by': 'status'}"/>
                 <filter name="group_version" string="Odoo version" context="{'group_by': 'odoo_version'}"/>
             </search>
+        </field>
+    </record>
+
+    <record id="action_sudoo_instance_mine" model="ir.actions.act_window">
+        <field name="name">My instances</field>
+        <field name="res_model">sudoo.instance</field>
+        <field name="view_mode">tree,form</field>
+        <field name="domain">[('user_id', '=', uid)]</field>
+        <field name="context">{'search_default_active_instances': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No instances yet</p>
+            <p>Create one from an opportunity, a task or a ticket, or click <b>New instance</b>.</p>
         </field>
     </record>
 
