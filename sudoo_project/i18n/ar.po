@@ -17,18 +17,19 @@ msgstr ""
 "Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5);\n"
 
 #. module: sudoo_project
-#: model:ir.module.module,summary:base.module_sudoo_project
-msgid ""
-"A Test instance button on tasks: a live Odoo of the task branch for review"
-msgstr "زر «نسخة اختبار» في المهام: نسخة Odoo حية من فرع المهمة للمراجعة"
-
-#. module: sudoo_project
 #: model:ir.model.fields,field_description:sudoo_project.field_project_task__display_name
+#: model:ir.model.fields,field_description:sudoo_project.field_sudoo_preset__display_name
 msgid "Display Name"
 msgstr "اسم العرض"
 
 #. module: sudoo_project
+#: model:ir.model.fields,help:sudoo_project.field_sudoo_preset__project_ids
+msgid "Empty: every project. Only used for presets offered in Project."
+msgstr "فارغ: كل المشاريع. يُستخدم فقط للقوالب الجاهزة المعروضة في المشاريع."
+
+#. module: sudoo_project
 #: model:ir.model.fields,field_description:sudoo_project.field_project_task__id
+#: model:ir.model.fields,field_description:sudoo_project.field_sudoo_preset__id
 msgid "ID"
 msgstr "المُعرف"
 
@@ -39,14 +40,34 @@ msgid "Instances"
 msgstr "النسخ"
 
 #. module: sudoo_project
-#: model:ir.model.fields,field_description:sudoo_project.field_project_task__sudoo_instance_ids
-msgid "Sudoo.sh instances"
-msgstr "نسخ Sudoo.sh"
+#: model:ir.model.fields,field_description:sudoo_project.field_sudoo_preset__app
+msgid "Offered in"
+msgstr "يُعرض في"
+
+#. module: sudoo_project
+#: model:ir.model.fields.selection,name:sudoo_project.selection__sudoo_preset__app__project_task
+msgid "Project"
+msgstr "المشاريع"
+
+#. module: sudoo_project
+#: model:ir.model.fields,field_description:sudoo_project.field_sudoo_preset__project_ids
+msgid "Projects"
+msgstr "المشاريع"
 
 #. module: sudoo_project
 #: model:ir.module.module,shortdesc:base.module_sudoo_project
-msgid "Sudoo.sh – Project Test Instances"
-msgstr "Sudoo.sh – نسخ الاختبار في المشروع"
+msgid "Sudoo.sh Project Tests"
+msgstr "اختبارات Sudoo.sh في المشاريع"
+
+#. module: sudoo_project
+#: model:ir.model,name:sudoo_project.model_sudoo_preset
+msgid "Sudoo.sh instance preset"
+msgstr "قالب نسخة Sudoo.sh الجاهز"
+
+#. module: sudoo_project
+#: model:ir.model.fields,field_description:sudoo_project.field_project_task__sudoo_instance_ids
+msgid "Sudoo.sh instances"
+msgstr "نسخ Sudoo.sh"
 
 #. module: sudoo_project
 #: model:ir.model,name:sudoo_project.model_project_task
@@ -57,6 +78,15 @@ msgstr "المهمة"
 #: model_terms:ir.ui.view,arch_db:sudoo_project.view_form_sudoo
 msgid "Test instance"
 msgstr "نسخة اختبار"
+
+#. module: sudoo_project
+#: model:ir.module.module,summary:base.module_sudoo_project
+msgid ""
+"Test instance button on Project tasks: a live Odoo of the task's branch for "
+"review (Sudoo.sh)"
+msgstr ""
+"زر «نسخة اختبار» في مهام المشاريع: نسخة Odoo حية من فرع المهمة للمراجعة "
+"(Sudoo.sh)"
 
 #. module: sudoo_project
 #: model:ir.model.fields,help:sudoo_project.field_project_task__display_name
@@ -80,3 +110,11 @@ msgstr ""
 "            !!! لتعيين أولوية عاجلة للمهمة\n"
 "\n"
 "            تأكد من استخدام التنسيق والترتيب الصحيحين، على سبيل المثال: تحسين شاشة التهيئة #feature #v16 @Mitchell !"
+
+#. module: sudoo_project
+#: model:ir.model.fields,help:sudoo_project.field_sudoo_preset__app
+msgid ""
+"Where the preset is offered. The CRM, Project and Helpdesk apps add their "
+"own choice."
+msgstr ""
+"أين يُعرض القالب الجاهز. تضيف تطبيقات CRM والمشاريع والدعم خيارها الخاص."
