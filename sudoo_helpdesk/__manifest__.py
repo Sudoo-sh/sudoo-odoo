@@ -2,7 +2,7 @@
 {
     "name": "Sudoo.sh Helpdesk Tests",
     "summary": "Test instance button on Helpdesk tickets: a live Odoo to reproduce a problem or check a fix (Sudoo.sh)",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.1.0",
     "category": "Services/Helpdesk",
     "author": "Sudoo.sh",
     "website": "https://sudoo.sh",

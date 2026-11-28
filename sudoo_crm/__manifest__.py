@@ -2,7 +2,7 @@
 {
     "name": "Sudoo.sh CRM Demos",
     "summary": "Create demo button on CRM opportunities: a live Odoo demo instance for every prospect (Sudoo.sh)",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.1.0",
     "category": "Sales/CRM",
     "author": "Sudoo.sh",
     "website": "https://sudoo.sh",

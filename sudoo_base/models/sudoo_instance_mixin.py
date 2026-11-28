@@ -16,6 +16,9 @@ class SudooInstanceMixin(models.AbstractModel):
 
     Form buttons: `action_sudoo_create_instance` (opens the create wizard for this record) and a
     smart button on `action_sudoo_view_instances` showing `sudoo_instance_count`.
+
+    Who sees an instance follows the record: a Sudoo.sh user sees the instances of the records they may read;
+    a Sudoo.sh team lead also those of `_sudoo_team_domain`. Override the hooks below to fit your model.
     """
 
     _name = "sudoo.instance.mixin"
@@ -50,6 +53,33 @@ class SudooInstanceMixin(models.AbstractModel):
             self.message_post(
                 body=_("The Sudoo.sh instance %(name)s is ready: %(url)s", name=instance.name, url=instance.url or "-")
             )
+
+    def _sudoo_is_closed(self):
+        """Whether the record is finished (won, lost, done, closed...): its instances are then paused after the
+        panel record's pause_after_closed_days. False by default; override it."""
+        self.ensure_one()
+        return False
+
+    def _sudoo_team_domain(self, user):
+        """A domain on this model: the records of the teams `user` leads, whose instances a Sudoo.sh team lead
+        sees. None (the default) when the model has no teams."""
+        return None
+
+    def _sudoo_team_leads(self):
+        """The users who lead this record's team (they approve requests for more time). None by default."""
+        self.ensure_one()
+        return self.env["res.users"]
+
+    def _sudoo_customer(self):
+        """The customer the demo link is sent to: the record's partner_id when it has one."""
+        self.ensure_one()
+        partner = self["partner_id"] if "partner_id" in self._fields else None
+        return partner or self.env["res.partner"]
+
+    def _sudoo_preset_domain(self):
+        """A domain on sudoo.preset: the presets offered for this record (everywhere, or in this model's app)."""
+        self.ensure_one()
+        return [("app", "in", ("any", self._name))]
 
     # ------------------------------------------------------------------ buttons
 

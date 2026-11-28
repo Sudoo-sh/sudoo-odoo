@@ -17,10 +17,9 @@ msgstr ""
 "Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5);\n"
 
 #. module: sudoo_crm
-#: model:ir.module.module,summary:base.module_sudoo_crm
-msgid ""
-"A Create demo button on opportunities: a live Odoo demo for each prospect"
-msgstr "زر «إنشاء عرض توضيحي» في الفرص: عرض توضيحي حي لـ Odoo لكل عميل محتمل"
+#: model:ir.model.fields.selection,name:sudoo_crm.selection__sudoo_preset__app__crm_lead
+msgid "CRM"
+msgstr "CRM"
 
 #. module: sudoo_crm
 #: model_terms:ir.ui.view,arch_db:sudoo_crm.view_form_sudoo
@@ -28,12 +27,28 @@ msgid "Create demo"
 msgstr "إنشاء عرض توضيحي"
 
 #. module: sudoo_crm
+#: model:ir.module.module,summary:base.module_sudoo_crm
+msgid ""
+"Create demo button on CRM opportunities: a live Odoo demo instance for every"
+" prospect (Sudoo.sh)"
+msgstr ""
+"زر «إنشاء عرض توضيحي» في فرص CRM: نسخة Odoo حية للعرض لكل عميل محتمل "
+"(Sudoo.sh)"
+
+#. module: sudoo_crm
 #: model:ir.model.fields,field_description:sudoo_crm.field_crm_lead__display_name
+#: model:ir.model.fields,field_description:sudoo_crm.field_sudoo_preset__display_name
 msgid "Display Name"
 msgstr "اسم العرض"
 
 #. module: sudoo_crm
+#: model:ir.model.fields,help:sudoo_crm.field_sudoo_preset__crm_team_ids
+msgid "Empty: every sales team. Only used for presets offered in CRM."
+msgstr "فارغ: كل فرق المبيعات. يُستخدم فقط للقوالب الجاهزة المعروضة في CRM."
+
+#. module: sudoo_crm
 #: model:ir.model.fields,field_description:sudoo_crm.field_crm_lead__id
+#: model:ir.model.fields,field_description:sudoo_crm.field_sudoo_preset__id
 msgid "ID"
 msgstr "المُعرف"
 
@@ -49,11 +64,34 @@ msgid "Lead"
 msgstr "عميل مهتم"
 
 #. module: sudoo_crm
+#: model:ir.model.fields,field_description:sudoo_crm.field_sudoo_preset__app
+msgid "Offered in"
+msgstr "يُعرض في"
+
+#. module: sudoo_crm
+#: model:ir.model.fields,field_description:sudoo_crm.field_sudoo_preset__crm_team_ids
+msgid "Sales teams"
+msgstr "فرق المبيعات"
+
+#. module: sudoo_crm
+#: model:ir.module.module,shortdesc:base.module_sudoo_crm
+msgid "Sudoo.sh CRM Demos"
+msgstr "عروض Sudoo.sh في CRM"
+
+#. module: sudoo_crm
+#: model:ir.model,name:sudoo_crm.model_sudoo_preset
+msgid "Sudoo.sh instance preset"
+msgstr "قالب نسخة Sudoo.sh الجاهز"
+
+#. module: sudoo_crm
 #: model:ir.model.fields,field_description:sudoo_crm.field_crm_lead__sudoo_instance_ids
 msgid "Sudoo.sh instances"
 msgstr "نسخ Sudoo.sh"
 
 #. module: sudoo_crm
-#: model:ir.module.module,shortdesc:base.module_sudoo_crm
-msgid "Sudoo.sh – CRM Demo Instances"
-msgstr "Sudoo.sh – نسخ العروض التوضيحية في إدارة علاقات العملاء"
+#: model:ir.model.fields,help:sudoo_crm.field_sudoo_preset__app
+msgid ""
+"Where the preset is offered. The CRM, Project and Helpdesk apps add their "
+"own choice."
+msgstr ""
+"أين يُعرض القالب الجاهز. تضيف تطبيقات CRM والمشاريع والدعم خيارها الخاص."

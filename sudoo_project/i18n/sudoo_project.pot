@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0-20261112\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-16 10:21+0000\n"
-"PO-Revision-Date: 2026-11-16 10:21+0000\n"
+"POT-Creation-Date: 2026-11-28 16:30+0000\n"
+"PO-Revision-Date: 2026-11-28 16:30+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -16,18 +16,19 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. module: sudoo_project
-#: model:ir.module.module,summary:base.module_sudoo_project
-msgid ""
-"A Test instance button on tasks: a live Odoo of the task branch for review"
-msgstr ""
-
-#. module: sudoo_project
 #: model:ir.model.fields,field_description:sudoo_project.field_project_task__display_name
+#: model:ir.model.fields,field_description:sudoo_project.field_sudoo_preset__display_name
 msgid "Display Name"
 msgstr ""
 
 #. module: sudoo_project
+#: model:ir.model.fields,help:sudoo_project.field_sudoo_preset__project_ids
+msgid "Empty: every project. Only used for presets offered in Project."
+msgstr ""
+
+#. module: sudoo_project
 #: model:ir.model.fields,field_description:sudoo_project.field_project_task__id
+#: model:ir.model.fields,field_description:sudoo_project.field_sudoo_preset__id
 msgid "ID"
 msgstr ""
 
@@ -38,13 +39,33 @@ msgid "Instances"
 msgstr ""
 
 #. module: sudoo_project
-#: model:ir.model.fields,field_description:sudoo_project.field_project_task__sudoo_instance_ids
-msgid "Sudoo.sh instances"
+#: model:ir.model.fields,field_description:sudoo_project.field_sudoo_preset__app
+msgid "Offered in"
+msgstr ""
+
+#. module: sudoo_project
+#: model:ir.model.fields.selection,name:sudoo_project.selection__sudoo_preset__app__project_task
+msgid "Project"
+msgstr ""
+
+#. module: sudoo_project
+#: model:ir.model.fields,field_description:sudoo_project.field_sudoo_preset__project_ids
+msgid "Projects"
 msgstr ""
 
 #. module: sudoo_project
 #: model:ir.module.module,shortdesc:base.module_sudoo_project
-msgid "Sudoo.sh – Project Test Instances"
+msgid "Sudoo.sh Project Tests"
+msgstr ""
+
+#. module: sudoo_project
+#: model:ir.model,name:sudoo_project.model_sudoo_preset
+msgid "Sudoo.sh instance preset"
+msgstr ""
+
+#. module: sudoo_project
+#: model:ir.model.fields,field_description:sudoo_project.field_project_task__sudoo_instance_ids
+msgid "Sudoo.sh instances"
 msgstr ""
 
 #. module: sudoo_project
@@ -55,6 +76,13 @@ msgstr ""
 #. module: sudoo_project
 #: model_terms:ir.ui.view,arch_db:sudoo_project.view_form_sudoo
 msgid "Test instance"
+msgstr ""
+
+#. module: sudoo_project
+#: model:ir.module.module,summary:base.module_sudoo_project
+msgid ""
+"Test instance button on Project tasks: a live Odoo of the task's branch for "
+"review (Sudoo.sh)"
 msgstr ""
 
 #. module: sudoo_project
@@ -69,4 +97,11 @@ msgid ""
 "            !!! Set the task a urgent priority\n"
 "\n"
 "            Make sure to use the right format and order e.g. Improve the configuration screen #feature #v16 @Mitchell !"
+msgstr ""
+
+#. module: sudoo_project
+#: model:ir.model.fields,help:sudoo_project.field_sudoo_preset__app
+msgid ""
+"Where the preset is offered. The CRM, Project and Helpdesk apps add their "
+"own choice."
 msgstr ""
