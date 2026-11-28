@@ -12,16 +12,24 @@
         <field name="sequence">10</field>
         <field name="privilege_id" ref="res_groups_privilege_sudoo"/>
         <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
-        <field name="comment">Sees the company's instances, creates new ones and starts, pauses, restarts and backs them up.</field>
+        <field name="comment">Sees the instances they created and those of the records they may open (opportunities, tasks, tickets); creates instances from presets, opens, starts and pauses them, and asks for more time.</field>
+    </record>
+
+    <record id="group_sudoo_team_lead" model="res.groups">
+        <field name="name">Team lead</field>
+        <field name="sequence">15</field>
+        <field name="privilege_id" ref="res_groups_privilege_sudoo"/>
+        <field name="implied_ids" eval="[(4, ref('group_sudoo_user'))]"/>
+        <field name="comment">Also sees the instances of the sales teams they lead, the projects they manage and their helpdesk teams; restarts and backs them up, and gives more time.</field>
     </record>
 
     <record id="group_sudoo_manager" model="res.groups">
         <field name="name">Administrator</field>
         <field name="sequence">20</field>
         <field name="privilege_id" ref="res_groups_privilege_sudoo"/>
-        <field name="implied_ids" eval="[(4, ref('group_sudoo_user'))]"/>
+        <field name="implied_ids" eval="[(4, ref('group_sudoo_team_lead'))]"/>
         <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
-        <field name="comment">Also connects panels (API token), extends lifetimes and deletes instances.</field>
+        <field name="comment">Sees every instance of the company; also connects panels (API token), prepares presets and deletes instances.</field>
     </record>
 
     <data noupdate="1">
@@ -35,10 +43,35 @@
             <field name="model_id" ref="model_sudoo_server_version"/>
             <field name="domain_force">[('server_id.company_id', 'in', company_ids + [False])]</field>
         </record>
+        <record id="sudoo_preset_company_rule" model="ir.rule">
+            <field name="name">Sudoo.sh presets: own companies</field>
+            <field name="model_id" ref="model_sudoo_preset"/>
+            <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+        </record>
         <record id="sudoo_instance_company_rule" model="ir.rule">
             <field name="name">Sudoo.sh instances: own companies</field>
             <field name="model_id" ref="model_sudoo_instance"/>
             <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
         </record>
     </data>
+
+    <!-- Who reads which instance (the module writes them). Rules of a person's groups add up. -->
+    <record id="sudoo_instance_rule_user" model="ir.rule">
+        <field name="name">Sudoo.sh instances: users read their own and those of records they may read</field>
+        <field name="model_id" ref="model_sudoo_instance"/>
+        <field name="groups" eval="[(4, ref('group_sudoo_user'))]"/>
+        <field name="domain_force">[('visible_to_user', '=', user.id)]</field>
+    </record>
+    <record id="sudoo_instance_rule_team_lead" model="ir.rule">
+        <field name="name">Sudoo.sh instances: team leads also read those of their teams</field>
+        <field name="model_id" ref="model_sudoo_instance"/>
+        <field name="groups" eval="[(4, ref('group_sudoo_team_lead'))]"/>
+        <field name="domain_force">[('visible_to_team_lead', '=', user.id)]</field>
+    </record>
+    <record id="sudoo_instance_rule_manager" model="ir.rule">
+        <field name="name">Sudoo.sh instances: administrators read all</field>
+        <field name="model_id" ref="model_sudoo_instance"/>
+        <field name="groups" eval="[(4, ref('group_sudoo_manager'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
 </odoo>

@@ -25,3 +25,46 @@ msgstr "النسخ"
 #: model_terms:ir.ui.view,arch_db:sudoo_helpdesk.view_form_sudoo
 msgid "Test instance"
 msgstr "نسخة اختبار"
+
+#. module: sudoo_helpdesk
+#: model:ir.model.fields.selection,name:sudoo_helpdesk.selection__sudoo_preset__app__helpdesk_ticket
+msgid "Helpdesk"
+msgstr "الدعم"
+
+#. module: sudoo_helpdesk
+#: model:ir.model.fields,field_description:sudoo_helpdesk.field_sudoo_preset__display_name
+msgid "Display Name"
+msgstr "اسم العرض"
+
+#. module: sudoo_helpdesk
+#: model:ir.model.fields,help:sudoo_helpdesk.field_sudoo_preset__helpdesk_team_ids
+msgid "Empty: every team. Only used for presets offered in Helpdesk."
+msgstr "فارغ: كل الفرق. يُستخدم فقط للقوالب الجاهزة المعروضة في الدعم."
+
+#. module: sudoo_helpdesk
+#: model:ir.model.fields,field_description:sudoo_helpdesk.field_sudoo_preset__id
+msgid "ID"
+msgstr "المُعرف"
+
+#. module: sudoo_helpdesk
+#: model:ir.model.fields,field_description:sudoo_helpdesk.field_sudoo_preset__app
+msgid "Offered in"
+msgstr "يُعرض في"
+
+#. module: sudoo_helpdesk
+#: model:ir.model.fields,field_description:sudoo_helpdesk.field_sudoo_preset__helpdesk_team_ids
+msgid "Helpdesk teams"
+msgstr "فرق الدعم"
+
+#. module: sudoo_helpdesk
+#: model:ir.model,name:sudoo_helpdesk.model_sudoo_preset
+msgid "Sudoo.sh instance preset"
+msgstr "قالب نسخة Sudoo.sh الجاهز"
+
+#. module: sudoo_helpdesk
+#: model:ir.model.fields,help:sudoo_helpdesk.field_sudoo_preset__app
+msgid ""
+"Where the preset is offered. The CRM, Project and Helpdesk apps add their "
+"own choice."
+msgstr ""
+"أين يُعرض القالب الجاهز. تضيف تطبيقات CRM والمشاريع والدعم خيارها الخاص."
