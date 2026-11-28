@@ -43,6 +43,7 @@
                             <field name="default_lifetime_days"/>
                             <field name="max_lifetime_days"/>
                             <field name="max_instances_per_user"/>
+                            <field name="pause_after_closed_days"/>
                         </group>
                     </group>
                     <notebook>

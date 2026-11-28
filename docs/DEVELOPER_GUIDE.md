@@ -26,6 +26,7 @@ documentation describes 20.0.
 | :--- | :--- |
 | `sudoo.server` | A panel: address, API token, signing secret, and what users may create there |
 | `sudoo.server.version` | An Odoo version the panel offers, and whether users may create it |
+| `sudoo.preset` | A ready-made instance an administrator prepares; users pick it and click **Create** |
 | `sudoo.instance` | An instance on a panel, kept in step every minute by a scheduled action; it has a chatter |
 | `sudoo.instance.create` | The New instance window; it checks every rule again on **Create** |
 | `sudoo.instance.mixin` | What your model inherits to get instances |
@@ -90,6 +91,19 @@ the link in the record's chatter (when the record has one). Call `super()` to ke
 It usually runs inside the scheduled sync, not in a user's request. Keep it short and never let it raise for ordinary data: a raise
 would stop the sync of that panel for that minute.
 
+### More hooks: who sees the instances, presets, closing, the customer
+
+| Hook | Default | What it decides |
+| :--- | :--- | :--- |
+| `_sudoo_team_domain(user)` | `None` (no teams) | A domain on your model: the records of the teams `user` leads. Sudoo.sh team leads see the instances of those records. CRM: `[("team_id.user_id", "=", user.id)]` |
+| `_sudoo_team_leads()` | no one | The users who lead this record's team; the Sudoo.sh team leads among them are asked when someone wants more time (else the Sudoo.sh administrators) |
+| `_sudoo_preset_domain()` | presets offered everywhere or in this model | A domain on `sudoo.preset`: the presets offered for this record. Add a team filter with your own field on `sudoo.preset` (`selection_add` on `app`, a Many2many to your teams) |
+| `_sudoo_is_closed()` | `False` | Whether the record is finished (won, lost, done, closed); its instances are then paused after the panel record's `pause_after_closed_days` |
+| `_sudoo_customer()` | `partner_id` when the model has one | Who **Send demo link** addresses |
+
+A Sudoo.sh User always sees the instances of the records they may read under your model's own access rules, and
+the instances they created; you do not need to do anything for that.
+
 ## 5. Add the buttons to your form
 
 Inherit your form view and add the header button and the smart button with xpath. Show them to Sudoo.sh users only:
@@ -125,11 +139,18 @@ server = self.env["sudoo.server"].search([], limit=1)
 quota = server._call("GET", "/instance-quota")
 ```
 
-`_call(method, path, params=None, body=None)` signs the request with the panel's token and secret, sends the Odoo
+`_call(method, path, params=None, body=None, idempotency_key=None, with_meta=False)` signs the request with the panel's token and secret, sends the Odoo
 user it is made for, refuses redirects and oversized answers, and turns every refusal into a `UserError` in the
 user's language (`_panel_message`), keeping the panel's own detail. Build instance paths with `instance._path()` (it refuses anything that is not a valid instance
 name), and change instance records through the module, the way `sudoo.instance` does (`_write_as_module`), after
 your own checks. Users only have read access to instances.
+
+`with_meta=True` returns `(data, meta)`, for lists read page by page (`meta.total`). When the panel is busy (503 with
+`Retry-After`, panel 3.7 and later), `_call` waits what the panel asks (at most 10 seconds, the system parameter
+`sudoo_base.busy_wait_max_seconds`) and sends the request again, at most twice, but only for `GET` and for changes
+that carry an `idempotency_key` (16 to 64 of `A-Za-z0-9_-`, new for each click). Give a key only to changes the panel
+answers safely when sent twice: `POST /instances` and instance actions, which the panel answers with the job already
+running. Otherwise the user gets "The panel is busy. Try again in a few seconds." (`PanelError.kind == "busy"`).
 
 ## 7. Access rules for your own models
 
@@ -138,6 +159,9 @@ your own checks. Users only have read access to instances.
 - Keep administrator-only actions (extending, deleting, anything that spends the panel's resources beyond the
   rules) behind a check in Python, not only `groups=` on a button: see `sudoo.instance._check_manager`.
 - If your model has `company_id`, add a company record rule like the ones in `sudoo_base/security/ir.access.csv`.
+- Who reads `sudoo.instance` is decided in `sudoo_base/security/ir.access.csv` by two search-only fields,
+  `visible_to_user` (own instances and those of readable records) and `visible_to_team_lead` (`_sudoo_team_domain`);
+  administrators read everything. Check access with the user's own environment, never with `sudo()`.
 - Never read `token` or `secret` yourself; they are restricted to Sudoo.sh administrators, and `_call` reads them
   with `sudo()` only to sign.
 
@@ -154,14 +178,14 @@ from odoo.tests import TransactionCase, new_test_user, tagged
 from odoo.addons.sudoo_base.services.panel_client import PanelClient
 
 
-def fake_panel(method, path, params=None, body=None):
+def fake_panel(method, path, params=None, body=None, idempotency_key=None, with_meta=False):
     if path == "/versions":
         return [{"version": "20.0", "enterprise": True}]
     if path == "/instance-quota":
         return {"instances": 1, "max_instances": 10}
     if method == "POST" and path == "/instances":
         return {"id": "job1", "instance": "course-1"}
-    return {}
+    return ({}, {}) if with_meta else {}
 
 
 @tagged("post_install", "-at_install")

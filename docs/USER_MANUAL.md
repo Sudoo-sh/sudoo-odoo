@@ -38,7 +38,7 @@ Install only what you need. Each app brings the Instance Manager with it.
 
 | App | What it adds | Needs |
 | :--- | :--- | :--- |
-| Sudoo.sh Instance Manager | Panels, what users may create, the instance list, the **New instance** window, and the Open, Start, Pause, Restart, Back up, Extend and Delete buttons | Nothing else |
+| Sudoo.sh Instance Manager | Panels, presets, what users may create, the instance lists, the **New instance** window, and the Open, Start, Pause, Restart, Back up, Give more time and Delete buttons | Nothing else |
 | Sudoo.sh CRM Demos | A **Create demo** button on opportunities | CRM |
 | Sudoo.sh Project Tests | A **Test instance** button on tasks | Project |
 | Sudoo.sh Helpdesk Tests | A **Test instance** button on tickets | Helpdesk (Odoo Enterprise) |
@@ -49,15 +49,16 @@ Every record that has instances shows an **Instances** smart button, and when an
 
 | Who | Where they work | What they do there |
 | :--- | :--- | :--- |
-| Administrator | Sudoo.sh → Configuration → Panels, and Settings → Users | Connects the panel, decides what users may create, gives people access; also extends lifetimes and deletes instances |
-| User | Sudoo.sh → Instances and New instance | Creates instances within the rules, opens, starts, pauses, restarts and backs them up |
+| Administrator | Sudoo.sh → Configuration (Panels, Presets), and Settings → Users | Connects the panel, prepares presets, decides what users may create, gives people access; sees every instance, gives more time and deletes instances |
+| Team lead | Sudoo.sh → All instances | Sees the instances of their team; restarts, backs up and gives more time |
+| User | Sudoo.sh → My instances, and the record's buttons | Creates instances from presets, opens, starts and pauses them, asks for more time, sends the demo link |
 | Sales team | CRM: the opportunity | Creates a demo for the prospect with **Create demo** |
 | Developers, project team | Project: the task | Creates a test instance of a branch with **Test instance** |
 | Helpdesk team | Helpdesk: the ticket | Creates an instance to reproduce a problem or check a fix |
 
 ### 1.3 Finding Sudoo.sh in Odoo
 
-Open **Sudoo.sh** from the apps menu (the grid at the top left). The top bar has **Instances**, **New instance** and, for administrators, **Configuration**. If you don't see the app, ask your administrator for the Sudoo.sh **User** access.
+Open **Sudoo.sh** from the apps menu (the grid at the top left). The top bar has **My instances**, **New instance**, for team leads and administrators **All instances**, and for administrators **Configuration**. If you don't see the app, ask your administrator for the Sudoo.sh **User** access.
 
 ### 1.4 Working in Arabic
 
@@ -102,27 +103,50 @@ _Figure 2. The panel record: connection, lifetime and limits, and the tab What u
 | Enterprise edition | Whether users may pick Enterprise, for the versions where your panel has it. |
 | Demo data | Whether users may load Odoo's demo data. |
 | Odoo versions | Read from the panel by **Test connection**. Switch **Allowed** off for a version users should not create. |
+| Pause after the record is closed (days) | When the opportunity is won or lost, the task done or the ticket closed, its instances are paused this many days later (3 by default; **0** never). They are deleted when their lifetime ends. |
 
 These switches can only narrow what the panel itself allows. When your panel starts offering a new Odoo version, click **Test connection** again: the new version appears, allowed.
 
 ### 2.4 Give people access
 
-In **Settings → Users**, open a person and pick their level under **Sudoo.sh**:
+In **Settings → Users**, open a person and pick their level under **Sudoo.sh**. Each level sees only what it needs:
 
-| Level | What they can do |
-| :--- | :--- |
-| User | Sees the company's instances, creates instances within your rules, opens, starts, pauses, restarts and backs them up. Users never change instance records directly. |
-| Administrator | Everything a User can do, plus connecting panels, setting the rules, extending lifetimes and deleting instances. |
+| Level | Sees | Can do |
+| :--- | :--- | :--- |
+| User | The instances they created, and those of the opportunities, tasks and tickets they may open in Odoo. Nothing else. | Create instances (from a preset when there are presets), open, start and pause them, ask for more time, send the demo link to the customer. |
+| Team lead | Also the instances of their team: the sales teams they lead in CRM, the projects they manage in Project, and the helpdesk teams they are a member of. | Also restart and back up instances, and give or refuse more time. |
+| Administrator | Every instance of the company, the panels and the presets. | Everything, plus connecting panels, setting the rules, preparing presets and deleting instances. |
+
+These rules are checked by Odoo itself, not only by hiding menus: a user cannot open an instance they may not see,
+even with its link. With several companies, everyone sees only the instances of the companies they work in.
 
 The **Create demo** and **Test instance** buttons appear for people with the Sudoo.sh User level (and access to CRM, Project or Helpdesk).
 
-### 2.5 Keeping the list up to date
+### 2.5 Prepare presets
+
+A preset is a ready-made instance: a salesperson picks it and clicks **Create**, nothing else. Go to
+**Sudoo.sh → Configuration → Presets** and click **New**:
+
+- **Offered in**: everywhere, or only in CRM, Project or Helpdesk; then, if you like, only for some sales teams,
+  projects or helpdesk teams.
+- **What is created**: the panel, the Odoo version, the edition, a name, plain Odoo or a GitHub repository and branch,
+  more modules to install, demo data and the lifetime.
+- **Users may change it**: off, users only pick the preset; on, they may also change the version, edition, repository
+  and branch, within what the panel record allows.
+
+As long as there is no preset, users fill in the **New instance** window themselves, as before. Once a preset is
+offered for a record, users must pick one; only administrators fill in every field.
+
+### 2.6 Keeping the list up to date
 
 Odoo reads the instances of every panel once a minute, so statuses and links follow by themselves. Instances created directly in the panel appear too; their **Requested by** stays empty. To refresh at once, open the panel record and click **Read instances now**.
 
 ## 3. Users: working with instances
 
 ### 3.1 Create an instance
+
+With presets (the usual case for users), the window has two fields: pick the **Preset**, change the **Name** if you
+like, and click **Create**. Without presets, or as an administrator, fill in the window:
 
 1. Click **Sudoo.sh → New instance**.
 2. Read the blue box: it lists what your administrator allows, the Odoo versions you may pick, the longest lifetime, how many of your own instances you still may have and how much room the panel has left.
@@ -139,7 +163,7 @@ Odoo opens the new instance with the status **Creating**. When the panel has fin
 
 ### 3.2 The instance list
 
-**Sudoo.sh → Instances** lists every instance of your panels that is not deleted, with its status, Odoo version, edition, branch, link and who asked for it. Use **Mine** to see only yours, and group by **Status** or **Odoo version**. Click a link to open the instance in a new tab.
+**Sudoo.sh → My instances** lists the instances you asked for. Team leads and administrators also have **All instances**: every instance they may see (see 2.4), with its status, Odoo version, edition, branch, link and who asked for it. Use **Mine** to see only yours, **More time asked** to see the requests waiting for you, and group by **Status** or **Odoo version**. Click a link to open the instance in a new tab.
 
 ![The instance list: online, paused, creating and switched-off instances, with their versions, branches, links and owners.](../sudoo_base/static/description/screenshots/instances.png)
 
@@ -151,37 +175,48 @@ Open an instance from the list. The buttons at the top only show when they make 
 
 ![An online instance with Open, Restart, Pause, Back up, Extend lifetime and Delete; the chatter shows who asked for it and when it became ready.](../sudoo_base/static/description/screenshots/instance.png)
 
-_Figure 5. An online instance with Open, Restart, Pause, Back up, Extend lifetime and Delete; the chatter shows who asked for it and when it became ready._
+_Figure 5. An online instance as an administrator sees it, with Open, Restart, Pause, Back up, Extend lifetime and Delete; the chatter shows who asked for it and when it became ready. (Taken before 1.1: Extend lifetime is now Give more time, and users see Send demo link and Ask for more time.)_
 
 | Button | What it does | Shown when |
 | :--- | :--- | :--- |
 | Open | Opens the instance in a new tab | Online or Paused, with a link |
 | Start | Starts it again | Paused, Switched off or Stopped |
 | Pause | Stops it to save the server's resources; a visit to its link wakes it up | Online |
-| Restart | Restarts Odoo | Online |
-| Back up | Takes a backup on the panel | Online or Paused |
-| Extend lifetime | Keeps it one default lifetime longer, up to the longest lifetime (administrators) | It has a lifetime and is not deleted |
+| Send demo link | Opens the e-mail window of the opportunity, task or ticket with the link, for its customer (never a password) | Online or Paused, made for a record |
+| Ask for more time | Asks a team lead or an administrator to keep it longer | It has a lifetime and is not deleted |
+| Restart | Restarts Odoo (team leads and administrators) | Online |
+| Back up | Takes a backup on the panel (team leads and administrators) | Online or Paused |
+| Give more time | Keeps it one default lifetime longer, up to the longest lifetime, and answers a request (team leads and administrators) | It has a lifetime and is not deleted |
+| Refuse more time | Answers a request with no (team leads and administrators) | Someone asked for more time |
 | Delete | Deletes Odoo, its database and files; the panel takes a backup first (administrators) | Not Creating or Deleted |
 
 While the panel works on a request the status shows **Working**, and the chatter records who asked for it (for example "Back up requested by Sara Seller"). The next refresh shows the result. If the instance was made for an opportunity, task or ticket, **Linked record** takes you back to it.
 
-### 3.4 Extend or delete (administrators)
+A second click on a button while the panel works on the first one is harmless: the panel answers with the same job,
+and nothing is done or recorded twice. The same goes for **Create**.
 
-**Extend lifetime** adds one default lifetime of the panel, but never more than the longest lifetime. **Delete** asks you to confirm, because Odoo, its database and its files are removed; the panel keeps the backup it takes first.
+### 3.4 More time, and deleting
+
+**Ask for more time** tells the team lead of the record's team (or, without one, the Sudoo.sh administrators) in the
+instance's chatter; the instance shows the request until someone answers. **Give more time** adds one default
+lifetime of the panel, but never more than the longest lifetime; **Refuse more time** keeps it as it is. Both tell the
+person who asked. **Delete** asks you to confirm, because Odoo, its database and its files are removed; the panel keeps the backup it takes first.
 
 ## 4. Sales: a demo for an opportunity
 
 Show a prospect their own Odoo while the deal is open.
 
 1. Open the opportunity in **CRM** and click **Create demo**.
-2. The **New instance** window opens with a name made from the customer (for example `demo-Northwind Trading`), Plain Odoo and demo data. Pick the version and edition and click **Create**.
+2. The **New instance** window opens with a name made from the customer (for example `demo-Northwind Trading`). Pick the preset your administrator prepared for your sales team and click **Create**. (Without presets: Plain Odoo and demo data are chosen; pick the version and edition.)
 3. When the demo is ready, its link is posted in the opportunity's chatter. The **Instances** smart button lists every demo made for this opportunity.
+4. Open the demo and click **Send demo link**: the opportunity's e-mail window opens, addressed to the customer, with the link. Read it, change it if you like, and send it. Passwords are never included.
 
 ![An opportunity with the Create demo button, the Instances smart button and the ready link in the chatter.](../sudoo_crm/static/description/screenshots/opportunity.png)
 
 _Figure 6. An opportunity with the Create demo button, the Instances smart button and the ready link in the chatter._
 
-Give the demo a lifetime that matches the sales cycle. When you need it longer, ask an administrator to extend it.
+When you need the demo longer, click **Ask for more time**. When the opportunity is won or lost, the demo is paused
+a few days later (3 by default) and the opportunity's chatter says so; it is deleted when its lifetime ends.
 
 ## 5. Developers and projects: a test instance for a task
 
@@ -209,6 +244,10 @@ With the Sudoo.sh Helpdesk Tests app, tickets get a **Test instance** button. It
 - **You need a Sudoo.sh panel.** These apps do nothing on their own: every instance runs on your panel, within its own limits.
 - **Pick the narrowest token.** A token with the **Instances** scope can only do what these apps need. Panels older than that scope only offer **write**, which acts as an Administrator on the panel: update the panel, or keep such a token to Sudoo.sh administrators and revoke it in the panel if it leaks. The Instances scope has not yet been tried against a live panel with these apps.
 - **Older panels don't know which Odoo user acted.** Odoo sends the user's login, signed, with every request, and panels with the Instances scope record it in their audit log and per-person limits. Older panels refuse it once, Odoo then carries on without it, and their audit log shows only the token's name. Odoo's own chatter always records who asked.
+- **A busy panel.** When the panel has too many requests at once it answers "busy". Odoo waits the few seconds the
+  panel asks for (at most 10, the system parameter `sudoo_base.busy_wait_max_seconds`) and asks again, up to twice,
+  for reading and for requests that are safe to send twice (Create and the instance buttons); otherwise you see
+  "The panel is busy. Try again in a few seconds."
 - **The list refreshes every minute.** A status or link can be up to a minute old; **Read instances now** on the panel record refreshes at once.
 - **Helpdesk has not been verified on a live Enterprise database** (see chapter 6).
 - **Limits per person count instances requested from Odoo.** Instances created directly in the panel don't count for anyone.
@@ -243,7 +282,11 @@ With the Sudoo.sh Helpdesk Tests app, tickets get a **Test instance** button. It
 | The panel at … could not be reached | Check the **Panel address**; ask whoever runs the panel whether it is up. |
 | The panel at … answered with a redirect | The address is not the panel's own address; correct it, usually with https://. |
 | The panel address must start with https:// | Enter the address with https:// (http only for localhost). |
-| Only Sudoo.sh administrators can do this | Extending and deleting are for administrators; ask one. |
+| Only Sudoo.sh administrators can do this | Deleting is for administrators; ask one. |
+| Only Sudoo.sh team leads and administrators can do this | Restart, Back up and Give more time are for team leads; use **Ask for more time**, or ask your team lead. |
+| Choose one of the presets your administrator prepared | Pick a preset in the window; ask your administrator if none fits. |
+| The panel is busy. Try again in a few seconds. | Wait a few seconds and click again; nothing was done. |
+| This instance is not linked to a record with a chatter | **Send demo link** works for instances made from an opportunity, task or ticket. |
 | This instance has no link yet | It is still being created; wait for the next refresh. |
 | No **Create demo** or **Test instance** button | You need the Sudoo.sh User level; ask your administrator. |
 

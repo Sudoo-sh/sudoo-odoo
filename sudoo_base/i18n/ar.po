@@ -23,7 +23,14 @@ msgid "%(title)s requested by %(user)s."
 msgstr "طلب %(user)s إجراء «%(title)s»."
 
 #. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
+msgid "%s asks for more time for this instance."
+msgstr "يطلب %s وقتًا إضافيًا لهذه النسخة."
+
+#. module: sudoo_base
 #: model:ir.model.fields,help:sudoo_base.field_sudoo_instance_create__lifetime_days
+#: model:ir.model.fields,help:sudoo_base.field_sudoo_preset__lifetime_days
 msgid "0 keeps it until it is deleted by hand."
 msgstr "القيمة 0 تُبقيها حتى تُحذف يدوياً."
 
@@ -31,6 +38,45 @@ msgstr "القيمة 0 تُبقيها حتى تُحذف يدوياً."
 #: model:ir.model.fields,help:sudoo_base.field_sudoo_server__max_lifetime_days
 msgid "0: no limit, and instances may be kept until deleted by hand."
 msgstr "0: بلا حد، ويمكن إبقاء النسخ حتى تُحذف يدوياً."
+
+#. module: sudoo_base
+#: model_terms:ir.ui.view,arch_db:sudoo_base.sudoo_instance_view_form
+msgid ""
+";\n"
+"                    a team lead or an administrator decides."
+msgstr ""
+"؛\n"
+"                    يقرّر قائد الفريق أو المسؤول."
+
+#. module: sudoo_base
+#: model:mail.template,body_html:sudoo_base.mail_template_demo_link
+msgid ""
+"<div>\n"
+"    <p>Hello,</p>\n"
+"    <p>Your Odoo demo <strong t-out=\"object.name or ''\">sales-demo</strong> is ready. Open it here:</p>\n"
+"    <p><a t-att-href=\"object.url\" t-out=\"object.url or ''\">https://sales-demo.example.com</a></p>\n"
+"    <p t-if=\"object.lifetime_days\">It stays available for <t t-out=\"object.lifetime_days or ''\">14</t> days.</p>\n"
+"    <p>Kind regards,<br><t t-out=\"user.name or ''\">Your salesperson</t></p>\n"
+"</div>\n"
+"            "
+msgstr ""
+"<div dir=\"rtl\">\n"
+"    <p>مرحبًا،</p>\n"
+"    <p>العرض التوضيحي لـ Odoo <strong t-out=\"object.name or ''\">sales-demo</strong> جاهز. افتحه من هنا:</p>\n"
+"    <p><a t-att-href=\"object.url\" t-out=\"object.url or ''\">https://sales-demo.example.com</a></p>\n"
+"    <p t-if=\"object.lifetime_days\">يبقى متاحًا لمدة <t t-out=\"object.lifetime_days or ''\">14</t> يومًا.</p>\n"
+"    <p>مع أطيب التحيات،<br><t t-out=\"user.name or ''\">مسؤول المبيعات</t></p>\n"
+"</div>\n"
+"            "
+
+#. module: sudoo_base
+#: model_terms:ir.actions.act_window,help:sudoo_base.action_sudoo_preset
+msgid ""
+"A preset is a ready-made instance: users pick it and click Create. Without "
+"presets, users fill in the New instance form themselves."
+msgstr ""
+"القالب الجاهز نسخة مُعدّة مسبقًا: يختاره المستخدم ثم ينقر «إنشاء». دون قوالب"
+" جاهزة، يملأ المستخدمون نموذج «نسخة جديدة» بأنفسهم."
 
 #. module: sudoo_base
 #: model:ir.model.fields,help:sudoo_base.field_sudoo_instance_create__version
@@ -43,11 +89,17 @@ msgid "API token"
 msgstr "رمز API"
 
 #. module: sudoo_base
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_server__acting_for_unsupported
+msgid "Acting For Unsupported"
+msgstr "لا يدعم التصرّف نيابةً عن المستخدم"
+
+#. module: sudoo_base
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__message_needaction
 msgid "Action Needed"
 msgstr "إجراء مطلوب"
 
 #. module: sudoo_base
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_preset__active
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_server__active
 msgid "Active"
 msgstr "نشط"
@@ -56,6 +108,11 @@ msgstr "نشط"
 #: model:res.groups,name:sudoo_base.group_sudoo_manager
 msgid "Administrator"
 msgstr "المسؤول"
+
+#. module: sudoo_base
+#: model:ir.ui.menu,name:sudoo_base.menu_sudoo_instances
+msgid "All instances"
+msgstr "كل النسخ"
 
 #. module: sudoo_base
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_server_version__allowed
@@ -69,10 +126,14 @@ msgid "Allowed: %s."
 msgstr "المسموح: %s."
 
 #. module: sudoo_base
-#: model:res.groups,comment:sudoo_base.group_sudoo_manager
+#: model:res.groups,comment:sudoo_base.group_sudoo_team_lead
 msgid ""
-"Also connects panels (API token), extends lifetimes and deletes instances."
-msgstr "يربط أيضاً لوحات التحكم (رمز API)، ويمدد مدة البقاء، ويحذف النسخ."
+"Also sees the instances of the sales teams they lead, the projects they "
+"manage and their helpdesk teams; restarts and backs them up, and gives more "
+"time."
+msgstr ""
+"يرى أيضًا نسخ فرق المبيعات التي يقودها والمشاريع التي يديرها وفرق الدعم التي"
+" ينتمي إليها؛ يعيد تشغيلها ويأخذ نسخًا احتياطية منها ويمنح وقتًا إضافيًا."
 
 #. module: sudoo_base
 #: model:ir.model.constraint,message:sudoo_base.constraint_sudoo_instance_name_server_unique
@@ -80,9 +141,19 @@ msgid "An instance name is unique per panel."
 msgstr "يجب أن يكون اسم النسخة فريداً في كل لوحة تحكم."
 
 #. module: sudoo_base
+#: model_terms:ir.ui.view,arch_db:sudoo_base.sudoo_instance_view_form
+msgid "Ask for more time"
+msgstr "طلب وقت إضافي"
+
+#. module: sudoo_base
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__message_attachment_count
 msgid "Attachment Count"
 msgstr "عدد المرفقات"
+
+#. module: sudoo_base
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance_create__available_preset_ids
+msgid "Available Preset"
+msgstr "القوالب الجاهزة المتاحة"
 
 #. module: sudoo_base
 #. odoo-python
@@ -94,6 +165,7 @@ msgstr "نسخ احتياطي"
 #. module: sudoo_base
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__branch
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance_create__branch
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_preset__branch
 msgid "Branch"
 msgstr "الفرع"
 
@@ -109,6 +181,12 @@ msgid "Choose one of the Odoo versions your administrator allows."
 msgstr "اختر أحد إصدارات Odoo التي يسمح بها المسؤول."
 
 #. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/wizard/sudoo_instance_create.py:0
+msgid "Choose one of the presets your administrator prepared."
+msgstr "اختر أحد القوالب الجاهزة التي أعدّها المسؤول."
+
+#. module: sudoo_base
 #: model_terms:ir.actions.act_window,help:sudoo_base.action_sudoo_instance
 msgid "Click <b>New instance</b> to create one on your Sudoo.sh panel."
 msgstr ""
@@ -117,11 +195,13 @@ msgstr ""
 #. module: sudoo_base
 #: model:ir.model.fields.selection,name:sudoo_base.selection__sudoo_instance__edition__community
 #: model:ir.model.fields.selection,name:sudoo_base.selection__sudoo_instance_create__edition__community
+#: model:ir.model.fields.selection,name:sudoo_base.selection__sudoo_preset__edition__community
 msgid "Community"
 msgstr "المجتمع"
 
 #. module: sudoo_base
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__company_id
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_preset__company_id
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_server__company_id
 msgid "Company"
 msgstr "الشركة"
@@ -148,12 +228,11 @@ msgid "Create"
 msgstr "إنشاء"
 
 #. module: sudoo_base
-#: model:ir.module.module,summary:base.module_sudoo_base
+#: model_terms:ir.actions.act_window,help:sudoo_base.action_sudoo_instance_mine
 msgid ""
-"Create and manage Sudoo.sh Odoo instances (demos, tests, training) from "
-"inside Odoo"
-msgstr ""
-"أنشئ نسخ Odoo على Sudoo.sh وأدرها (للعروض التوضيحية والاختبار والتدريب) من داخل Odoo"
+"Create one from an opportunity, a task or a ticket, or click <b>New "
+"instance</b>."
+msgstr "أنشئ نسخة من فرصة أو مهمة أو تذكرة، أو انقر <b>نسخة جديدة</b>."
 
 #. module: sudoo_base
 #: model_terms:ir.ui.view,arch_db:sudoo_base.sudoo_server_view_form
@@ -165,8 +244,18 @@ msgstr ""
 "                        تعرض لوحة التحكم الرمز وسر التوقيع الخاص به مرة واحدة فقط: الصقهما هنا."
 
 #. module: sudoo_base
+#: model:ir.module.module,summary:base.module_sudoo_base
+msgid ""
+"Create, start, pause, back up and delete Odoo demo, test and training "
+"instances on your Sudoo.sh server, from inside Odoo"
+msgstr ""
+"أنشئ نسخ Odoo للعروض والاختبار والتدريب على خادم Sudoo.sh وشغّلها وأوقفها "
+"مؤقتًا وخذ نسخًا احتياطية منها واحذفها، من داخل Odoo"
+
+#. module: sudoo_base
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__create_uid
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance_create__create_uid
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_preset__create_uid
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_server__create_uid
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_server_version__create_uid
 msgid "Created by"
@@ -175,6 +264,7 @@ msgstr "أنشئ بواسطة"
 #. module: sudoo_base
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__create_date
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance_create__create_date
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_preset__create_date
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_server__create_date
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_server_version__create_date
 msgid "Created on"
@@ -212,7 +302,8 @@ msgid ""
 "Delete this instance? Odoo, its database and its files are removed; the "
 "panel keeps a backup."
 msgstr ""
-"هل تريد حذف هذه النسخة؟ ستُزال نسخة Odoo وقاعدة بياناتها وملفاتها، وتحتفظ لوحة التحكم بنسخة احتياطية."
+"هل تريد حذف هذه النسخة؟ ستُزال نسخة Odoo وقاعدة بياناتها وملفاتها، وتحتفظ "
+"لوحة التحكم بنسخة احتياطية."
 
 #. module: sudoo_base
 #: model:ir.model.fields.selection,name:sudoo_base.selection__sudoo_instance__status__deleted
@@ -225,7 +316,8 @@ msgid ""
 "Deleted automatically this many days after its creation (a backup is kept); "
 "0 keeps it."
 msgstr ""
-"تُحذف تلقائياً بعد هذا العدد من الأيام من إنشائها (مع الاحتفاظ بنسخة احتياطية)؛ القيمة 0 تُبقيها."
+"تُحذف تلقائياً بعد هذا العدد من الأيام من إنشائها (مع الاحتفاظ بنسخة "
+"احتياطية)؛ القيمة 0 تُبقيها."
 
 #. module: sudoo_base
 #. odoo-python
@@ -245,6 +337,7 @@ msgstr "بيانات تجريبية"
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__display_name
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance_create__display_name
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance_mixin__display_name
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_preset__display_name
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_server__display_name
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_server_version__display_name
 msgid "Display Name"
@@ -258,6 +351,7 @@ msgstr "يُدرج كل إصدار مرة واحدة في كل لوحة تحكم
 #. module: sudoo_base
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__edition
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance_create__edition
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_preset__edition
 msgid "Edition"
 msgstr "الإصدار التجاري"
 
@@ -268,6 +362,7 @@ msgstr "إذا تُرك فارغاً، تسمّيها لوحة التحكم با
 
 #. module: sudoo_base
 #. odoo-python
+#: code:addons/sudoo_base/models/sudoo_preset.py:0
 #: code:addons/sudoo_base/wizard/sudoo_instance_create.py:0
 msgid ""
 "Enter the GitHub repository's address, for example "
@@ -279,6 +374,7 @@ msgstr "أدخل عنوان مستودع GitHub، مثل https://github.com/acme
 #: code:addons/sudoo_base/wizard/sudoo_instance_create.py:0
 #: model:ir.model.fields.selection,name:sudoo_base.selection__sudoo_instance__edition__enterprise
 #: model:ir.model.fields.selection,name:sudoo_base.selection__sudoo_instance_create__edition__enterprise
+#: model:ir.model.fields.selection,name:sudoo_base.selection__sudoo_preset__edition__enterprise
 msgid "Enterprise"
 msgstr "المؤسسات"
 
@@ -304,9 +400,9 @@ msgid "Enterprise on the panel"
 msgstr "إصدار المؤسسات على لوحة التحكم"
 
 #. module: sudoo_base
-#: model_terms:ir.ui.view,arch_db:sudoo_base.sudoo_instance_view_form
-msgid "Extend lifetime"
-msgstr "تمديد مدة البقاء"
+#: model:ir.model.fields.selection,name:sudoo_base.selection__sudoo_preset__app__any
+msgid "Everywhere"
+msgstr "في كل مكان"
 
 #. module: sudoo_base
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__message_follower_ids
@@ -320,6 +416,7 @@ msgstr "المتابعين (الشركاء)"
 
 #. module: sudoo_base
 #: model:ir.model.fields,help:sudoo_base.field_sudoo_instance_create__repository
+#: model:ir.model.fields,help:sudoo_base.field_sudoo_preset__repository
 msgid "For example https://github.com/acme/odoo-addons"
 msgstr "مثال: https://github.com/acme/odoo-addons"
 
@@ -329,9 +426,15 @@ msgid "For example https://panel.example.com"
 msgstr "مثال: https://panel.example.com"
 
 #. module: sudoo_base
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance_create__free_form
+msgid "Free Form"
+msgstr "نموذج كامل"
+
+#. module: sudoo_base
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance_create__allow_repository
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_server__allow_repository
 #: model:ir.model.fields.selection,name:sudoo_base.selection__sudoo_instance_create__source__repository
+#: model:ir.model.fields.selection,name:sudoo_base.selection__sudoo_preset__source__repository
 msgid "From a GitHub repository"
 msgstr "من مستودع GitHub"
 
@@ -340,6 +443,11 @@ msgstr "من مستودع GitHub"
 #: code:addons/sudoo_base/wizard/sudoo_instance_create.py:0
 msgid "GitHub repositories"
 msgstr "مستودعات GitHub"
+
+#. module: sudoo_base
+#: model_terms:ir.ui.view,arch_db:sudoo_base.sudoo_instance_view_form
+msgid "Give more time"
+msgstr "منح وقت إضافي"
 
 #. module: sudoo_base
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__has_message
@@ -352,12 +460,14 @@ msgid ""
 "How many instances one Odoo user may have at a time; 0: no limit. The "
 "panel's own limits apply too."
 msgstr ""
-"عدد النسخ التي يمكن أن يمتلكها مستخدم Odoo واحد في الوقت نفسه؛ 0: بلا حد. تُطبَّق حدود لوحة التحكم أيضاً."
+"عدد النسخ التي يمكن أن يمتلكها مستخدم Odoo واحد في الوقت نفسه؛ 0: بلا حد. "
+"تُطبَّق حدود لوحة التحكم أيضاً."
 
 #. module: sudoo_base
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__id
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance_create__id
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance_mixin__id
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_preset__id
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_server__id
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_server_version__id
 msgid "ID"
@@ -375,6 +485,7 @@ msgstr "إذا كان محددًا، فقد حدث خطأ في تسليم بعض
 
 #. module: sudoo_base
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance_create__install_modules
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_preset__install_modules
 msgid "Install the repository's modules"
 msgstr "تثبيت تطبيقات المستودع"
 
@@ -391,10 +502,15 @@ msgstr "عدد النسخ"
 #. module: sudoo_base
 #: model:ir.actions.act_window,name:sudoo_base.action_sudoo_instance
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance_mixin__sudoo_instance_count
-#: model:ir.ui.menu,name:sudoo_base.menu_sudoo_instances
 #: model_terms:ir.ui.view,arch_db:sudoo_base.sudoo_server_view_form
 msgid "Instances"
 msgstr "النسخ"
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/wizard/sudoo_instance_create.py:0
+msgid "Instances cannot be made for this kind of record."
+msgstr "لا يمكن إنشاء نسخ لهذا النوع من السجلات."
 
 #. module: sudoo_base
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_server__max_instances_per_user
@@ -419,6 +535,7 @@ msgstr "آخر مهمة"
 #. module: sudoo_base
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__write_uid
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance_create__write_uid
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_preset__write_uid
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_server__write_uid
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_server_version__write_uid
 msgid "Last Updated by"
@@ -427,6 +544,7 @@ msgstr "آخر تحديث بواسطة"
 #. module: sudoo_base
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__write_date
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance_create__write_date
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_preset__write_date
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_server__write_date
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_server_version__write_date
 msgid "Last Updated on"
@@ -439,6 +557,7 @@ msgstr "دورة الحياة"
 
 #. module: sudoo_base
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance_create__lifetime_days
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_preset__lifetime_days
 msgid "Lifetime (days)"
 msgstr "مدة البقاء (بالأيام)"
 
@@ -488,6 +607,7 @@ msgstr "السجل المرتبط"
 
 #. module: sudoo_base
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance_create__demo_data
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_preset__demo_data
 msgid "Load demo data"
 msgstr "تحميل البيانات التجريبية"
 
@@ -512,8 +632,62 @@ msgid "Mine"
 msgstr "نسخي"
 
 #. module: sudoo_base
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance_create__modules
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_preset__modules
+msgid "Modules"
+msgstr "الوحدات"
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_preset.py:0
+#: code:addons/sudoo_base/wizard/sudoo_instance_create.py:0
+msgid "Modules: technical names only (a-z, 0-9 and _), separated by commas."
+msgstr "الوحدات: الأسماء التقنية فقط (a-z و0-9 و_)، مفصولة بفواصل."
+
+#. module: sudoo_base
+#: model:ir.model.fields,help:sudoo_base.field_sudoo_instance_create__modules
+msgid "More modules to install, separated by commas"
+msgstr "وحدات إضافية للتثبيت، مفصولة بفواصل"
+
+#. module: sudoo_base
+#: model:ir.model.fields,help:sudoo_base.field_sudoo_preset__modules
+msgid ""
+"More modules to install, separated by commas, for example "
+"crm,sale_management"
+msgstr "وحدات إضافية للتثبيت، مفصولة بفواصل، مثل crm,sale_management"
+
+#. module: sudoo_base
+#: model_terms:ir.ui.view,arch_db:sudoo_base.sudoo_instance_view_search
+msgid "More time asked"
+msgstr "طُلب وقت إضافي"
+
+#. module: sudoo_base
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__more_time_requested_by
+msgid "More time asked by"
+msgstr "طلب الوقت الإضافي"
+
+#. module: sudoo_base
+#: model_terms:ir.ui.view,arch_db:sudoo_base.sudoo_instance_view_form
+msgid "More time was asked by"
+msgstr "طلب وقتًا إضافيًا"
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
+msgid "More time was not given; the lifetime stays %s days."
+msgstr "لم يُمنح وقت إضافي؛ تبقى المدة %s يومًا."
+
+#. module: sudoo_base
+#: model:ir.actions.act_window,name:sudoo_base.action_sudoo_instance_mine
+#: model:ir.ui.menu,name:sudoo_base.menu_sudoo_my_instances
+msgid "My instances"
+msgstr "نسخي"
+
+#. module: sudoo_base
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__name
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance_create__instance_name
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_preset__instance_name
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_preset__name
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_server__name
 msgid "Name"
 msgstr "الاسم"
@@ -539,8 +713,14 @@ msgstr "لا"
 
 #. module: sudoo_base
 #: model_terms:ir.actions.act_window,help:sudoo_base.action_sudoo_instance
+#: model_terms:ir.actions.act_window,help:sudoo_base.action_sudoo_instance_mine
 msgid "No instances yet"
 msgstr "لا توجد نسخ بعد"
+
+#. module: sudoo_base
+#: model_terms:ir.actions.act_window,help:sudoo_base.action_sudoo_preset
+msgid "No presets yet"
+msgstr "لا توجد قوالب جاهزة بعد"
 
 #. module: sudoo_base
 #. odoo-python
@@ -585,6 +765,7 @@ msgstr "إصدار Odoo"
 
 #. module: sudoo_base
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance_create__version_id
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_preset__version_id
 #: model_terms:ir.ui.view,arch_db:sudoo_base.sudoo_instance_view_search
 msgid "Odoo version"
 msgstr "إصدار Odoo"
@@ -613,6 +794,21 @@ msgid "Odoo versions: %s."
 msgstr "إصدارات Odoo: %s."
 
 #. module: sudoo_base
+#: model:ir.model.fields,help:sudoo_base.field_sudoo_preset__allow_changes
+msgid ""
+"Off: users only pick the preset and click Create. On: they may also change "
+"the version, edition, repository and branch, within what the panel allows."
+msgstr ""
+"عند الإيقاف: يختار المستخدمون القالب الجاهز وينقرون «إنشاء» فقط. عند "
+"التشغيل: يمكنهم أيضًا تغيير الإصدار والطبعة والمستودع والفرع، ضمن ما تسمح به"
+" اللوحة."
+
+#. module: sudoo_base
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_preset__app
+msgid "Offered in"
+msgstr "يُعرض في"
+
+#. module: sudoo_base
 #: model:ir.model.fields.selection,name:sudoo_base.selection__sudoo_instance__status__online
 msgid "Online"
 msgstr "تعمل"
@@ -622,6 +818,12 @@ msgstr "تعمل"
 #: code:addons/sudoo_base/models/sudoo_instance.py:0
 msgid "Only Sudoo.sh administrators can do this."
 msgstr "يمكن لمسؤولي Sudoo.sh فقط القيام بذلك."
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
+msgid "Only Sudoo.sh team leads and administrators can do this."
+msgstr "هذا متاح لقادة فرق Sudoo.sh ومسؤوليه فقط."
 
 #. module: sudoo_base
 #: model:ir.model.fields,help:sudoo_base.field_sudoo_server__allow_enterprise
@@ -640,6 +842,7 @@ msgstr "لوحة تحكم Sudoo.sh الخاصة بنا"
 
 #. module: sudoo_base
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance_create__server_id
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_preset__server_id
 msgid "Panel"
 msgstr "لوحة التحكم"
 
@@ -667,9 +870,19 @@ msgid "Pause"
 msgstr "إيقاف مؤقت"
 
 #. module: sudoo_base
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_server__pause_after_closed_days
+msgid "Pause after the record is closed (days)"
+msgstr "الإيقاف المؤقت بعد إغلاق السجل (أيام)"
+
+#. module: sudoo_base
 #: model:ir.model.fields.selection,name:sudoo_base.selection__sudoo_instance__status__paused
 msgid "Paused"
 msgstr "متوقفة مؤقتاً"
+
+#. module: sudoo_base
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__paused_for_record
+msgid "Paused For Record"
+msgstr "أُوقفت مؤقتًا بسبب السجل"
 
 #. module: sudoo_base
 #. odoo-python
@@ -678,6 +891,7 @@ msgstr "متوقفة مؤقتاً"
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_server__allow_plain
 #: model:ir.model.fields.selection,name:sudoo_base.selection__sudoo_instance__source__plain
 #: model:ir.model.fields.selection,name:sudoo_base.selection__sudoo_instance_create__source__plain
+#: model:ir.model.fields.selection,name:sudoo_base.selection__sudoo_preset__source__plain
 msgid "Plain Odoo"
 msgstr "Odoo فقط"
 
@@ -690,6 +904,17 @@ msgstr "السياسة (HTML)"
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance_create__version
 msgid "Preferred version"
 msgstr "الإصدار المفضل"
+
+#. module: sudoo_base
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance_create__preset_id
+msgid "Preset"
+msgstr "القالب الجاهز"
+
+#. module: sudoo_base
+#: model:ir.actions.act_window,name:sudoo_base.action_sudoo_preset
+#: model:ir.ui.menu,name:sudoo_base.menu_sudoo_presets
+msgid "Presets"
+msgstr "القوالب الجاهزة"
 
 #. module: sudoo_base
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__rating_ids
@@ -708,16 +933,32 @@ msgid "Ready: %s"
 msgstr "جاهزة: %s"
 
 #. module: sudoo_base
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__record_closed_at
+msgid "Record Closed At"
+msgstr "تاريخ إغلاق السجل"
+
+#. module: sudoo_base
 #: model:ir.model,name:sudoo_base.model_sudoo_instance_mixin
 msgid "Records that can have Sudoo.sh instances"
 msgstr "السجلات التي يمكن أن تكون لها نسخ Sudoo.sh"
 
 #. module: sudoo_base
+#: model_terms:ir.ui.view,arch_db:sudoo_base.sudoo_instance_view_form
+msgid "Refuse more time"
+msgstr "رفض الوقت الإضافي"
+
+#. module: sudoo_base
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__repository
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance_create__repository
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_preset__repository
 #: model:ir.model.fields.selection,name:sudoo_base.selection__sudoo_instance__source__repository
 msgid "Repository"
 msgstr "المستودع"
+
+#. module: sudoo_base
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__request_hash
+msgid "Request Hash"
+msgstr "بصمة الطلب"
 
 #. module: sudoo_base
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__user_id
@@ -744,14 +985,37 @@ msgid "Restart"
 msgstr "إعادة التشغيل"
 
 #. module: sudoo_base
-#: model:res.groups,comment:sudoo_base.group_sudoo_user
-msgid ""
-"Sees the company's instances, creates new ones and starts, pauses, restarts "
-"and backs them up."
-msgstr ""
-"يرى نسخ الشركة، وينشئ نسخاً جديدة، ويشغّلها ويوقفها مؤقتاً ويعيد تشغيلها ويأخذ نسخاً احتياطية منها."
+#: model_terms:ir.ui.view,arch_db:sudoo_base.sudoo_preset_view_form
+msgid "Sales demo, Odoo 20"
+msgstr "عرض مبيعات، Odoo 20"
 
 #. module: sudoo_base
+#: model:res.groups,comment:sudoo_base.group_sudoo_manager
+msgid ""
+"Sees every instance of the company; also connects panels (API token), "
+"prepares presets and deletes instances."
+msgstr ""
+"يرى كل نسخ الشركة؛ ويربط اللوحات (رمز API) ويُعدّ القوالب الجاهزة ويحذف "
+"النسخ."
+
+#. module: sudoo_base
+#: model:res.groups,comment:sudoo_base.group_sudoo_user
+msgid ""
+"Sees the instances they created and those of the records they may open "
+"(opportunities, tasks, tickets); creates instances from presets, opens, "
+"starts and pauses them, and asks for more time."
+msgstr ""
+"يرى النسخ التي أنشأها ونسخ السجلات التي يمكنه فتحها (الفرص والمهام "
+"والتذاكر)؛ ينشئ النسخ من القوالب الجاهزة ويفتحها ويشغّلها ويوقفها مؤقتًا "
+"ويطلب وقتًا إضافيًا."
+
+#. module: sudoo_base
+#: model_terms:ir.ui.view,arch_db:sudoo_base.sudoo_instance_view_form
+msgid "Send demo link"
+msgstr "إرسال رابط العرض"
+
+#. module: sudoo_base
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_preset__sequence
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_server__sequence
 msgid "Sequence"
 msgstr "التسلسل"
@@ -763,6 +1027,14 @@ msgid "Server"
 msgstr "الخادم"
 
 #. module: sudoo_base
+#: model:ir.model.fields,help:sudoo_base.field_sudoo_server__acting_for_unsupported
+msgid ""
+"Set by the module when the panel is older than the signed X-Sudoo-Acting-For"
+" header."
+msgstr ""
+"تضبطه الوحدة عندما تكون اللوحة أقدم من ترويسة X-Sudoo-Acting-For الموقّعة."
+
+#. module: sudoo_base
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_server__secret
 msgid "Signing secret"
 msgstr "سر التوقيع"
@@ -770,6 +1042,7 @@ msgstr "سر التوقيع"
 #. module: sudoo_base
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__source
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance_create__source
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_preset__source
 msgid "Source"
 msgstr "المصدر"
 
@@ -803,9 +1076,19 @@ msgid "Sudoo.sh"
 msgstr "Sudoo.sh"
 
 #. module: sudoo_base
+#: model:ir.module.module,shortdesc:base.module_sudoo_base
+msgid "Sudoo.sh Instance Manager"
+msgstr "مدير نسخ Sudoo.sh"
+
+#. module: sudoo_base
 #: model:ir.model,name:sudoo_base.model_sudoo_instance
 msgid "Sudoo.sh instance"
 msgstr "نسخة Sudoo.sh"
+
+#. module: sudoo_base
+#: model:ir.model,name:sudoo_base.model_sudoo_preset
+msgid "Sudoo.sh instance preset"
+msgstr "قالب نسخة Sudoo.sh الجاهز"
 
 #. module: sudoo_base
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance_mixin__sudoo_instance_ids
@@ -818,9 +1101,14 @@ msgid "Sudoo.sh panel"
 msgstr "لوحة تحكم Sudoo.sh"
 
 #. module: sudoo_base
-#: model:ir.module.module,shortdesc:base.module_sudoo_base
-msgid "Sudoo.sh – Odoo Instance Manager"
-msgstr "Sudoo.sh – مدير نسخ Odoo"
+#: model:mail.template,name:sudoo_base.mail_template_demo_link
+msgid "Sudoo.sh: demo link"
+msgstr "Sudoo.sh: رابط العرض"
+
+#. module: sudoo_base
+#: model:ir.actions.server,name:sudoo_base.ir_cron_sudoo_record_lifecycle_ir_actions_server
+msgid "Sudoo.sh: pause the instances of closed records"
+msgstr "Sudoo.sh: إيقاف نسخ السجلات المغلقة مؤقتًا"
 
 #. module: sudoo_base
 #: model:ir.actions.server,name:sudoo_base.ir_cron_sudoo_sync_ir_actions_server
@@ -831,6 +1119,11 @@ msgstr "Sudoo.sh: قراءة النسخ من لوحات التحكم"
 #: model:ir.model.fields.selection,name:sudoo_base.selection__sudoo_instance__status__switched_off
 msgid "Switched off"
 msgstr "مطفأة"
+
+#. module: sudoo_base
+#: model:res.groups,name:sudoo_base.group_sudoo_team_lead
+msgid "Team lead"
+msgstr "قائد فريق"
 
 #. module: sudoo_base
 #: model_terms:ir.ui.view,arch_db:sudoo_base.sudoo_server_view_form
@@ -851,6 +1144,31 @@ msgstr "يجب أن تكون مدة البقاء الافتراضية بين ي�
 
 #. module: sudoo_base
 #. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
+msgid ""
+"The instance %(name)s was paused, as this record is closed. It is deleted "
+"when its lifetime ends (%(days)s days)."
+msgstr ""
+"أُوقفت النسخة %(name)s مؤقتًا لأن هذا السجل مغلق. تُحذف عند انتهاء مدتها "
+"(%(days)s يومًا)."
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
+msgid ""
+"The instance %(name)s will be paused in %(days)s days, as this record is "
+"closed."
+msgstr "ستُوقف النسخة %(name)s مؤقتًا بعد %(days)s أيام لأن هذا السجل مغلق."
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
+msgid "The instance %s was paused, as this record is closed."
+msgstr "أُوقفت النسخة %s مؤقتًا لأن هذا السجل مغلق."
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_preset.py:0
 #: code:addons/sudoo_base/wizard/sudoo_instance_create.py:0
 msgid "The lifetime cannot be negative."
 msgstr "لا يمكن أن تكون مدة البقاء سالبة."
@@ -867,13 +1185,52 @@ msgstr "يجب أن تكون مدة البقاء بين 1 و%s يوماً."
 msgid ""
 "The panel address must start with https:// (http:// only for localhost)."
 msgstr ""
-"يجب أن يبدأ عنوان لوحة التحكم بـ https:// (يُسمح بـ http:// لـ localhost فقط)."
+"يجب أن يبدأ عنوان لوحة التحكم بـ https:// (يُسمح بـ http:// لـ localhost "
+"فقط)."
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_server.py:0
+msgid ""
+"The panel at %(host)s answered with a redirect. Check the panel address."
+msgstr ""
+"ردّت لوحة التحكم على %(host)s بإعادة توجيه. تحقّق من عنوان لوحة التحكم."
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_server.py:0
+msgid "The panel at %(host)s could not be reached (%(reason)s)."
+msgstr "تعذّر الوصول إلى لوحة التحكم على %(host)s (%(reason)s)."
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_server.py:0
+msgid "The panel at %(host)s sent an answer that is too large."
+msgstr "أرسلت لوحة التحكم على %(host)s رداً كبيراً جداً."
 
 #. module: sudoo_base
 #. odoo-python
 #: code:addons/sudoo_base/wizard/sudoo_instance_create.py:0
 msgid "The panel can take %(left)s more of its %(max)s instances."
 msgstr "يمكن للوحة التحكم استيعاب %(left)s نسخة إضافية من أصل %(max)s."
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_server.py:0
+msgid "The panel is busy. Try again in a few seconds."
+msgstr "اللوحة مشغولة. حاول مجددًا بعد بضع ثوانٍ."
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_server.py:0
+msgid "The panel refused this: %(detail)s"
+msgstr "رفضت لوحة التحكم هذا الطلب: %(detail)s"
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_server.py:0
+msgid "The panel's address, API token and signing secret are all needed."
+msgstr "يلزم عنوان لوحة التحكم ورمز API وسر التوقيع جميعاً."
 
 #. module: sudoo_base
 #: model_terms:ir.ui.view,arch_db:sudoo_base.sudoo_server_view_form
@@ -891,9 +1248,34 @@ msgid "This instance has no link yet."
 msgstr "لا يوجد رابط لهذه النسخة بعد."
 
 #. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
+msgid "This instance is not linked to a record with a chatter."
+msgstr "هذه النسخة غير مرتبطة بسجل له محادثة."
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_server.py:0
+msgid "This is not a valid instance name."
+msgstr "هذا ليس اسم نسخة صالحاً."
+
+#. module: sudoo_base
 #: model:ir.model.fields.selection,name:sudoo_base.selection__sudoo_instance__status__unknown
 msgid "Unknown"
 msgstr "غير معروفة"
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
+msgid "Unsupported search on instance visibility."
+msgstr "بحث غير مدعوم في ظهور النسخ."
+
+#. module: sudoo_base
+#: model:ir.model.fields,help:sudoo_base.field_sudoo_preset__instance_name
+msgid ""
+"Used when the record does not give one. Empty: the panel names it after the "
+"version."
+msgstr "يُستخدم عندما لا يعطي السجل اسمًا. فارغ: تسمّيها اللوحة باسم الإصدار."
 
 #. module: sudoo_base
 #: model:res.groups,name:sudoo_base.group_sudoo_user
@@ -901,14 +1283,77 @@ msgid "User"
 msgstr "المستخدم"
 
 #. module: sudoo_base
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_preset__allow_changes
+msgid "Users may change it"
+msgstr "يمكن للمستخدمين تغييره"
+
+#. module: sudoo_base
+#: model_terms:ir.ui.view,arch_db:sudoo_base.sudoo_preset_view_form
+msgid ""
+"Users pick a preset and click Create. The panel record's rules still apply: a version or\n"
+"                        an edition it does not allow is refused."
+msgstr ""
+"يختار المستخدمون قالبًا جاهزًا وينقرون «إنشاء». تبقى قواعد سجل اللوحة سارية: يُرفض الإصدار أو\n"
+"                        الطبعة التي لا تسمح بها."
+
+#. module: sudoo_base
 #: model:ir.model.fields,field_description:sudoo_base.field_sudoo_server_version__name
 msgid "Version"
 msgstr "الإصدار"
 
 #. module: sudoo_base
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__visible_to_team_lead
+msgid "Visible To Team Lead"
+msgstr "ظاهرة لقائد الفريق"
+
+#. module: sudoo_base
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__visible_to_user
+msgid "Visible To User"
+msgstr "ظاهرة للمستخدم"
+
+#. module: sudoo_base
+#: model_terms:ir.ui.view,arch_db:sudoo_base.sudoo_preset_view_form
+msgid "What is created"
+msgstr "ما يُنشأ"
+
+#. module: sudoo_base
 #: model_terms:ir.ui.view,arch_db:sudoo_base.sudoo_server_view_form
 msgid "What users may create"
 msgstr "ما يمكن للمستخدمين إنشاؤه"
+
+#. module: sudoo_base
+#: model:ir.model.fields,help:sudoo_base.field_sudoo_preset__name
+msgid "What users see, for example Sales demo, Odoo 20"
+msgstr "ما يراه المستخدمون، مثل: عرض مبيعات، Odoo 20"
+
+#. module: sudoo_base
+#: model:ir.model.fields,help:sudoo_base.field_sudoo_instance__record_closed_at
+msgid "When the linked record was found won, lost, done or closed."
+msgstr "متى وُجد السجل المرتبط رابحًا أو خاسرًا أو منجزًا أو مغلقًا."
+
+#. module: sudoo_base
+#: model:ir.model.fields,help:sudoo_base.field_sudoo_server__pause_after_closed_days
+msgid ""
+"When the opportunity is won or lost, the task done or the ticket closed, its"
+" instances are paused this many days later; they are deleted when their "
+"lifetime ends. 0: never paused for this."
+msgstr ""
+"عند ربح الفرصة أو خسارتها، أو إنجاز المهمة، أو إغلاق التذكرة، تُوقف نسخها "
+"مؤقتًا بعد هذا العدد من الأيام، وتُحذف عند انتهاء مدتها. 0: لا تُوقف لهذا "
+"السبب."
+
+#. module: sudoo_base
+#: model_terms:ir.ui.view,arch_db:sudoo_base.sudoo_preset_view_form
+msgid "Where it is offered"
+msgstr "أين يُعرض"
+
+#. module: sudoo_base
+#: model:ir.model.fields,help:sudoo_base.field_sudoo_preset__app
+msgid ""
+"Where the preset is offered. The CRM, Project and Helpdesk apps add their "
+"own choice."
+msgstr ""
+"أين يُعرض القالب الجاهز. تضيف تطبيقات CRM والمشاريع والدعم خيارها الخاص."
 
 #. module: sudoo_base
 #: model:ir.model.fields.selection,name:sudoo_base.selection__sudoo_instance__status__busy
@@ -937,6 +1382,11 @@ msgid "You need the Sudoo.sh User access to create instances."
 msgstr "تحتاج إلى صلاحية مستخدم Sudoo.sh لإنشاء النسخ."
 
 #. module: sudoo_base
+#: model:mail.template,subject:sudoo_base.mail_template_demo_link
+msgid "Your Odoo demo is ready"
+msgstr "العرض التوضيحي لـ Odoo جاهز"
+
+#. module: sudoo_base
 #. odoo-python
 #: code:addons/sudoo_base/wizard/sudoo_instance_create.py:0
 msgid "Your administrator does not allow demo data."
@@ -950,6 +1400,13 @@ msgstr "لا يسمح المسؤول بهذا النوع من النسخ على 
 
 #. module: sudoo_base
 #: model_terms:ir.ui.view,arch_db:sudoo_base.sudoo_instance_create_view_form
+#: model_terms:ir.ui.view,arch_db:sudoo_base.sudoo_preset_view_form
+msgid "crm,sale_management"
+msgstr "crm,sale_management"
+
+#. module: sudoo_base
+#: model_terms:ir.ui.view,arch_db:sudoo_base.sudoo_instance_create_view_form
+#: model_terms:ir.ui.view,arch_db:sudoo_base.sudoo_preset_view_form
 msgid "https://github.com/acme/odoo-addons"
 msgstr "https://github.com/acme/odoo-addons"
 
@@ -984,45 +1441,6 @@ msgstr "لا شيء"
 
 #. module: sudoo_base
 #: model_terms:ir.ui.view,arch_db:sudoo_base.sudoo_instance_create_view_form
+#: model_terms:ir.ui.view,arch_db:sudoo_base.sudoo_preset_view_form
 msgid "sales-demo"
 msgstr "sales-demo"
-
-#. module: sudoo_base
-#. odoo-python
-#: code:addons/sudoo_base/models/sudoo_server.py:0
-msgid "This is not a valid instance name."
-msgstr "هذا ليس اسم نسخة صالحاً."
-
-#. module: sudoo_base
-#. odoo-python
-#: code:addons/sudoo_base/models/sudoo_server.py:0
-msgid "The panel's address, API token and signing secret are all needed."
-msgstr "يلزم عنوان لوحة التحكم ورمز API وسر التوقيع جميعاً."
-
-#. module: sudoo_base
-#. odoo-python
-#: code:addons/sudoo_base/models/sudoo_server.py:0
-#, python-format
-msgid "The panel at %(host)s could not be reached (%(reason)s)."
-msgstr "تعذّر الوصول إلى لوحة التحكم على %(host)s (%(reason)s)."
-
-#. module: sudoo_base
-#. odoo-python
-#: code:addons/sudoo_base/models/sudoo_server.py:0
-#, python-format
-msgid "The panel at %(host)s sent an answer that is too large."
-msgstr "أرسلت لوحة التحكم على %(host)s رداً كبيراً جداً."
-
-#. module: sudoo_base
-#. odoo-python
-#: code:addons/sudoo_base/models/sudoo_server.py:0
-#, python-format
-msgid "The panel at %(host)s answered with a redirect. Check the panel address."
-msgstr "ردّت لوحة التحكم على %(host)s بإعادة توجيه. تحقّق من عنوان لوحة التحكم."
-
-#. module: sudoo_base
-#. odoo-python
-#: code:addons/sudoo_base/models/sudoo_server.py:0
-#, python-format
-msgid "The panel refused this: %(detail)s"
-msgstr "رفضت لوحة التحكم هذا الطلب: %(detail)s"
