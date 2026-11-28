@@ -6,7 +6,8 @@ panel answered (see SudooInstance._write_as_module).
 """
 
 import logging
-from datetime import datetime, timezone
+import secrets
+from datetime import datetime, timedelta, timezone
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
@@ -27,6 +28,24 @@ STATUSES = [
     ("deleted", "Deleted"),
 ]
 READY = ("online", "paused")  # a creation has finished once the instance reaches one of these
+SYNC_PAGE = 500  # the most instances the panel lists in one answer
+SYNC_MAX_PAGES = 100  # 50,000 instances: a safety stop for a panel that keeps answering full pages
+
+
+def _user_ids(operator, value):
+    """The user ids a search on a visibility field asks about ("=" or "in" one or more ids), or None."""
+    if operator in ("=", "in"):
+        values = [value] if isinstance(value, (int, str)) or not hasattr(value, "__iter__") else list(value)
+        return [int(v) for v in values if v]
+    return None
+
+
+def _or(domains):
+    """The union of list domains (Odoo's prefix notation); a domain that matches nothing when there are none."""
+    domains = [domain for domain in domains if domain]
+    if not domains:
+        return [("id", "=", 0)]
+    return ["|"] * (len(domains) - 1) + [term for domain in domains for term in domain]
 
 
 def _utc(text):
@@ -65,8 +84,95 @@ class SudooInstance(models.Model):
     # the record the instance was made for (a ticket, an opportunity, a task...), see sudoo.instance.mixin
     res_model = fields.Char(readonly=True, index=True)
     res_id = fields.Many2oneReference(model_field="res_model", readonly=True, index=True)
+    record_closed_at = fields.Datetime(
+        readonly=True, copy=False, help="When the linked record was found won, lost, done or closed."
+    )
+    request_hash = fields.Char(readonly=True, copy=False, index=True)  # what was asked for, to spot a double click
+    paused_for_record = fields.Boolean(readonly=True, copy=False)  # paused once because the record was closed
+    more_time_requested_by = fields.Many2one("res.users", string="More time asked by", readonly=True, copy=False)
+    # who may read the instance: used by the record rules (security/), never shown
+    visible_to_user = fields.Integer(compute="_compute_visibility", search="_search_visible_to_user")
+    visible_to_team_lead = fields.Integer(compute="_compute_visibility", search="_search_visible_to_team_lead")
 
     _name_server_unique = models.Constraint("unique(server_id, name)", "An instance name is unique per panel.")
+
+    # ------------------------------------------------------------------ who sees what
+
+    @api.depends_context("uid")
+    def _compute_visibility(self):
+        """The current user's id when the user may see the instance under that rule, else 0: the same answer as
+        the search methods below, for access checks made on records already loaded."""
+        uid = self.env.uid
+        user = self.env["res.users"].sudo().browse(uid)
+        user_env = self.env(su=False)
+        for instance in self:
+            record = instance._linked_record()
+            readable = False
+            if record is not None:
+                try:
+                    readable = bool(
+                        record.with_env(user_env).with_context(active_test=False).search_count([("id", "=", record.id)])
+                    )
+                except AccessError:
+                    readable = False
+            team_domain = record._sudoo_team_domain(user) if record is not None else None
+            led = team_domain is not None and bool(record.search_count([("id", "=", record.id), *team_domain]))
+            instance.visible_to_user = uid if (instance.user_id.id == uid or readable) else 0
+            instance.visible_to_team_lead = uid if led else 0
+
+    def _linked_ids(self):
+        """{model name: [record ids]} of every instance linked to a record of a model that inherits the mixin."""
+        groups = self.sudo()._read_group(
+            [("res_model", "!=", False), ("res_id", "!=", False)], ["res_model"], ["res_id:array_agg"]
+        )
+        return {
+            model: [rid for rid in ids if rid]
+            for model, ids in groups
+            if model in self.env and "sudoo_instance_ids" in self.env[model]._fields
+        }
+
+    def _search_visible_to_user(self, operator, value):
+        """Record rule of Sudoo.sh / User: the instances the user created, and those linked to a record (an
+        opportunity, a task, a ticket...) the user may read under that record's own access rules."""
+        users = _user_ids(operator, value)
+        if users is None or len(users) != 1:
+            raise UserError(_("Unsupported search on instance visibility."))
+        env = self.env(user=users[0], su=False)
+        domains = [[("user_id", "=", users[0])]]
+        for model, ids in self._linked_ids().items():
+            try:
+                readable = env[model].with_context(active_test=False).search([("id", "in", ids)]).ids
+            except AccessError:
+                continue  # the user has no access to that kind of record at all
+            if readable:
+                domains.append(["&", ("res_model", "=", model), ("res_id", "in", readable)])
+        return _or(domains)
+
+    def _search_visible_to_team_lead(self, operator, value):
+        """Record rule of Sudoo.sh / Team lead: the instances linked to records of the teams the user leads, as
+        each app defines them (sudoo.instance.mixin._sudoo_team_domain)."""
+        users = _user_ids(operator, value)
+        if users is None or len(users) != 1:
+            raise UserError(_("Unsupported search on instance visibility."))
+        user = self.env["res.users"].sudo().browse(users[0])
+        domains = []
+        for model, ids in self._linked_ids().items():
+            records = self.env[model].sudo().with_context(active_test=False)
+            team_domain = records._sudoo_team_domain(user)
+            if team_domain is None:
+                continue
+            led = records.search([("id", "in", ids), *team_domain]).ids
+            if led:
+                domains.append(["&", ("res_model", "=", model), ("res_id", "in", led)])
+        return _or(domains)
+
+    def _linked_record(self):
+        """The record (opportunity, task, ticket...) this instance was made for, read as superuser, or None."""
+        self.ensure_one()
+        if not (self.res_model and self.res_id) or self.res_model not in self.env:
+            return None
+        record = self.env[self.res_model].sudo().with_context(active_test=False).browse(self.res_id).exists()
+        return record if record and "sudoo_instance_ids" in record._fields else None
 
     # ------------------------------------------------------------------ panel calls
 
@@ -90,14 +196,24 @@ class SudooInstance(models.Model):
         """Ask the panel to run an action (start, pause...) on each instance.
 
         Marks each instance busy, keeps the panel's job id and posts who asked in the chatter. The panel
-        does the work in the background; the next sync shows the result. Raises AccessError without read
-        access and UserError when the panel refuses. Returns True.
+        does the work in the background; the next sync shows the result. The same action sent twice while the
+        first one waits or runs (a double click) gets the same job back from the panel: that is not an error,
+        and nothing is posted twice. Raises AccessError without read access and UserError when the panel refuses.
+        Returns True.
         """
         self.check_access("read")
         for instance in self:
-            job = instance.server_id._call("POST", f"{instance._path()}/actions/{action}", body=body or {})
-            instance._write_as_module({"status": "busy", "last_job_id": (job or {}).get("id")})
-            instance.message_post(body=_("%(title)s requested by %(user)s.", title=title, user=self.env.user.name))
+            job = instance.server_id._call(
+                "POST",
+                f"{instance._path()}/actions/{action}",
+                body=body or {},
+                idempotency_key=secrets.token_urlsafe(18),
+            )
+            job_id = (job or {}).get("id")
+            already = bool(job_id) and job_id == instance.last_job_id
+            instance._write_as_module({"status": "busy", "last_job_id": job_id})
+            if not already:
+                instance.message_post(body=_("%(title)s requested by %(user)s.", title=title, user=self.env.user.name))
         return True
 
     def action_open(self):
@@ -116,21 +232,31 @@ class SudooInstance(models.Model):
         return self._run("pause", _("Pause"))
 
     def action_restart(self):
-        """Button: restart the instance on the panel (see _run)."""
+        """Button (team leads and administrators): restart the instance on the panel (see _run)."""
+        self._check_team_lead()
         return self._run("restart", _("Restart"))
 
     def action_backup(self):
-        """Button: take a backup of the instance on the panel (see _run)."""
+        """Button (team leads and administrators): take a backup of the instance on the panel (see _run)."""
+        self._check_team_lead()
         return self._run("backup", _("Back up"))
 
     def _check_manager(self):
         """Raise AccessError unless the user is a Sudoo.sh administrator."""
-        if not self.env.user.has_group("sudoo_base.group_sudoo_manager"):
+        if not self.env.su and not self.env.user.has_group("sudoo_base.group_sudoo_manager"):
             raise AccessError(_("Only Sudoo.sh administrators can do this."))
 
+    def _check_team_lead(self):
+        """Raise AccessError unless the user is a Sudoo.sh team lead or administrator."""
+        if not self.env.su and not self.env.user.has_group("sudoo_base.group_sudoo_team_lead"):
+            raise AccessError(_("Only Sudoo.sh team leads and administrators can do this."))
+
     def action_extend(self):
-        """Keep the instance one default lifetime longer."""
-        self._check_manager()
+        """Button (team leads and administrators): keep the instance one default lifetime longer, up to the
+        panel record's longest lifetime. Also approves a request for more time. Raises AccessError or UserError.
+        """
+        self._check_team_lead()
+        self.check_access("read")
         for instance in self:
             server = instance.server_id
             days = instance.lifetime_days + (server.default_lifetime_days or 14)
@@ -138,8 +264,96 @@ class SudooInstance(models.Model):
                 days = min(days, server.max_lifetime_days)
             data = instance.server_id._call("PATCH", instance._path(), body={"delete_after_days": days})
             instance._apply(data or {})
-            instance.message_post(body=_("Lifetime extended to %s days.", days))
+            asked_by = instance.more_time_requested_by
+            instance._write_as_module({"more_time_requested_by": False})
+            instance.message_post(
+                body=_("Lifetime extended to %s days.", days),
+                partner_ids=asked_by.partner_id.ids,
+            )
         return True
+
+    def action_ask_more_time(self):
+        """Button (any user who sees the instance): ask a team lead or an administrator for more time.
+
+        The request is kept on the instance and the approvers (the team lead of the linked record, else the
+        Sudoo.sh administrators of the company) are notified in the chatter. Returns True.
+        """
+        self.check_access("read")
+        for instance in self:
+            if instance.more_time_requested_by or instance.status == "deleted" or not instance.lifetime_days:
+                continue
+            instance._write_as_module({"more_time_requested_by": self.env.user.id})
+            instance.sudo().message_post(
+                body=_("%s asks for more time for this instance.", self.env.user.name),
+                partner_ids=instance._approvers().partner_id.ids,
+                author_id=self.env.user.partner_id.id,
+            )
+        return True
+
+    def action_refuse_more_time(self):
+        """Button (team leads and administrators): refuse a request for more time; the person who asked is told."""
+        self._check_team_lead()
+        self.check_access("read")
+        for instance in self.filtered("more_time_requested_by"):
+            asked_by = instance.more_time_requested_by
+            instance._write_as_module({"more_time_requested_by": False})
+            instance.message_post(
+                body=_("More time was not given; the lifetime stays %s days.", instance.lifetime_days),
+                partner_ids=asked_by.partner_id.ids,
+            )
+        return True
+
+    def _approvers(self):
+        """Who decides on more time: the team leads of the linked record (sudoo.instance.mixin._sudoo_team_leads)
+        who are Sudoo.sh team leads, else the company's Sudoo.sh administrators (people, not the system user)."""
+        self.ensure_one()
+        record = self._linked_record()
+        leads = record._sudoo_team_leads() if record is not None else self.env["res.users"]
+        leads = leads.filtered(lambda user: user.has_group("sudoo_base.group_sudoo_team_lead"))
+        if leads:
+            return leads
+        root = self.env.ref("base.user_root")
+        people = self.env["res.users"].sudo().search([("share", "=", False), ("id", "!=", root.id)])
+        return people.filtered(
+            lambda user: user.has_group("sudoo_base.group_sudoo_manager")
+            and (not self.company_id or self.company_id in user.company_ids)
+        )
+
+    def action_send_link(self):
+        """Button: open the linked record's e-mail composer with the instance's link for its customer.
+
+        The text comes from the e-mail template "Sudoo.sh: demo link" (editable by administrators); it holds the
+        instance's name and link only, never a password. Raises UserError when there is no linked record or link.
+        """
+        self.ensure_one()
+        self.check_access("read")
+        record = self._linked_record()
+        if record is None or not hasattr(record, "message_post"):
+            raise UserError(_("This instance is not linked to a record with a chatter."))
+        if not (self.url or "").startswith(("https://", "http://")):
+            raise UserError(_("This instance has no link yet."))
+        record = record.with_env(self.env).sudo(False)
+        record.check_access("read")
+        template = self.env.ref("sudoo_base.mail_template_demo_link").sudo()
+        subject = template._render_field("subject", self.ids)[self.id]
+        body = template._render_field("body_html", self.ids)[self.id]
+        customer = record._sudoo_customer()
+        return {
+            "type": "ir.actions.act_window",
+            "res_model": "mail.compose.message",
+            "view_mode": "form",
+            "views": [(False, "form")],
+            "target": "new",
+            "context": {
+                "default_model": record._name,
+                "default_res_ids": record.ids,
+                "default_composition_mode": "comment",
+                "default_subject": subject,
+                "default_body": body,
+                "default_partner_ids": customer.ids,
+                "mark_so_as_sent": False,
+            },
+        }
 
     def action_delete(self):
         """Button: ask the panel to delete each instance (administrators only).
@@ -202,11 +416,11 @@ class SudooInstance(models.Model):
         """Bring the instance records of `servers` in step with what each panel lists.
 
         Creates records for instances made outside Odoo, updates known ones (see _apply) and marks the ones
-        the panel no longer lists as deleted. Entries whose name is not a valid instance name are skipped.
-        Raises UserError when a panel cannot be read.
+        the panel no longer lists as deleted. Every page of the list is read (500 instances per page). Entries
+        whose name is not a valid instance name are skipped. Raises UserError when a panel cannot be read.
         """
         for server in servers:
-            listed = server._call("GET", "/instances", params={"limit": 500}) or []
+            listed = self._list_all(server)
             known = {
                 instance.name: instance
                 for instance in self.with_context(active_test=False).search([("server_id", "=", server.id)])
@@ -223,6 +437,22 @@ class SudooInstance(models.Model):
                     gone._write_as_module({"status": "deleted", "url": False})
 
     @api.model
+    def _list_all(self, server):
+        """Every instance the panel lists, reading page after page until meta.total is reached."""
+        listed, offset = [], 0
+        for _page in range(SYNC_MAX_PAGES):
+            data, meta = server._call(
+                "GET", "/instances", params={"limit": SYNC_PAGE, "offset": offset}, with_meta=True
+            )
+            page = data if isinstance(data, list) else []
+            listed += page
+            offset += len(page)
+            total = meta.get("total") if isinstance(meta.get("total"), int) else None
+            if len(page) < SYNC_PAGE or (total is not None and offset >= total):
+                break
+        return listed
+
+    @api.model
     def _cron_sync(self):
         """Scheduled action (data/ir_cron.xml): sync every panel. A panel that fails is logged and skipped, so one
         unreachable panel does not stop the others.
@@ -232,3 +462,61 @@ class SudooInstance(models.Model):
                 self._sync_servers(server)
             except (PanelError, UserError) as error:
                 _logger.warning("Sudoo.sh: could not read the instances of %s: %s", server.name, error)
+
+    # ------------------------------------------------------------------ the linked record's life
+
+    @api.model
+    def _cron_record_lifecycle(self):
+        """Scheduled action (data/ir_cron.xml): pause the instances of records that are closed.
+
+        When the linked record is won, lost, done or closed (sudoo.instance.mixin._sudoo_is_closed), the date is
+        kept and the record's chatter says when its instances will be paused; after the panel record's
+        pause_after_closed_days (3 by default; 0: never) the instance is paused. The panel deletes it when its
+        lifetime ends. A record opened again clears the date. A panel that fails is logged and skipped.
+        """
+        now = fields.Datetime.now()
+        instances = self.sudo().search([("res_model", "!=", False), ("status", "not in", ("deleted", "creating"))])
+        for instance in instances:
+            days = instance.server_id.pause_after_closed_days
+            record = instance._linked_record()
+            if record is None or not days:
+                continue
+            closed = record._sudoo_is_closed()
+            if not closed:
+                if instance.record_closed_at:
+                    instance._write_as_module({"record_closed_at": False, "paused_for_record": False})
+                continue
+            if not instance.record_closed_at:
+                instance._write_as_module({"record_closed_at": now})
+                if hasattr(record, "message_post"):
+                    record.message_post(
+                        body=_(
+                            "The instance %(name)s will be paused in %(days)s days, as this record is closed.",
+                            name=instance.name,
+                            days=days,
+                        )
+                    )
+                continue
+            if (
+                not instance.paused_for_record
+                and instance.status == "online"
+                and instance.record_closed_at + timedelta(days=days) <= now
+            ):
+                try:
+                    instance._run("pause", _("Pause"))
+                except (PanelError, UserError) as error:
+                    _logger.warning("Sudoo.sh: could not pause %s: %s", instance.name, error)
+                    continue
+                instance._write_as_module({"paused_for_record": True})
+                if hasattr(record, "message_post"):
+                    message = (
+                        _(
+                            "The instance %(name)s was paused, as this record is closed. "
+                            "It is deleted when its lifetime ends (%(days)s days).",
+                            name=instance.name,
+                            days=instance.lifetime_days,
+                        )
+                        if instance.lifetime_days
+                        else _("The instance %s was paused, as this record is closed.", instance.name)
+                    )
+                    record.message_post(body=message)
