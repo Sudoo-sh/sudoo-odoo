@@ -29,10 +29,11 @@
 1. [The apps](#the-apps)
 2. [Installing](#installing)
 3. [Connecting your panel](#connecting-your-panel)
-4. [Using it](#using-it)
-5. [Adding instances to your own models](#adding-instances-to-your-own-models)
-6. [How this code is organised](#how-this-code-is-organised)
-7. [Versions](#versions)
+4. [Who sees what](#who-sees-what)
+5. [Using it](#using-it)
+6. [Adding instances to your own models](#adding-instances-to-your-own-models)
+7. [How this code is organised](#how-this-code-is-organised)
+8. [Versions](#versions)
 
 ## The apps
 
@@ -40,7 +41,7 @@ Install only what you need; each app installs the Instance Manager (`sudoo_base`
 
 | App (on the store) | Technical name | Adds | Needs |
 | :--- | :--- | :--- | :--- |
-| [**Sudoo.sh Instance Manager**](https://apps.odoo.com/apps/modules/19.0/sudoo_base) | `sudoo_base` | Panels, what users may create, the instance list, the **New instance** wizard, Start, Pause, Restart, Back up, Extend, Delete | nothing |
+| [**Sudoo.sh Instance Manager**](https://apps.odoo.com/apps/modules/19.0/sudoo_base) | `sudoo_base` | Panels, presets, what users may create, the instance lists, the **New instance** wizard, Open, Start, Pause, Restart, Back up, Send demo link, Ask for / Give more time, Delete | nothing |
 | [**Sudoo.sh Helpdesk Tests**](https://apps.odoo.com/apps/modules/19.0/sudoo_helpdesk) | `sudoo_helpdesk` | A **Test instance** button on tickets | Helpdesk (Odoo Enterprise) |
 | [**Sudoo.sh CRM Demos**](https://apps.odoo.com/apps/modules/19.0/sudoo_crm) | `sudoo_crm` | A **Create demo** button on opportunities | CRM |
 | [**Sudoo.sh Project Tests**](https://apps.odoo.com/apps/modules/19.0/sudoo_project) | `sudoo_project` | A **Test instance** button on tasks | Project |
@@ -48,7 +49,9 @@ Install only what you need; each app installs the Instance Manager (`sudoo_base`
 Every record with instances shows an **Instances** smart button, and the link is posted in its chatter when the
 instance is ready. The interface is available in English and Arabic.
 
-The user manual and developer guide are on the 20.0 branch: https://github.com/Sudoo-sh/sudoo-odoo/tree/20.0/docs
+**Documentation:** [User manual](docs/USER_MANUAL.md) ([Arabic summary of 1.1](docs/USER_MANUAL_AR.md)) · [Developer guide](docs/DEVELOPER_GUIDE.md) · PDFs in
+[docs/](docs) (user manual in English and Arabic, technical overview, completeness checklist; the PDFs describe Odoo
+20.0 1.0, and the apps work the same on this version).
 
 ## Installing
 
@@ -76,10 +79,20 @@ git clone -b 19.0 https://github.com/Sudoo-sh/sudoo-odoo.git
    GitHub repositories, Enterprise, demo data, which Odoo versions, the default and longest lifetime, and how many
    instances one person may have. The New instance wizard offers only that and says what is not allowed; every
    rule is checked again on **Create**.
-4. Give people access in **Settings → Users**, under **Sudoo.sh**:
-   - **User**: sees the company's instances, creates instances within those rules, starts, pauses, restarts and
-     backs them up. Users never edit instances directly.
-   - **Administrator**: also connects panels, sets the rules, extends lifetimes and deletes instances.
+4. Optionally, prepare **presets** (**Sudoo.sh → Configuration → Presets**): a ready-made instance per app and team,
+   so a salesperson only picks one and clicks **Create**.
+5. Give people access in **Settings → Users**, under **Sudoo.sh** (see [Who sees what](#who-sees-what)).
+
+## Who sees what
+
+| Level | Sees | Can do |
+| :--- | :--- | :--- |
+| **User** | The instances they created, and those of the opportunities, tasks and tickets they may open | Create (from a preset when there are presets), open, start, pause, ask for more time, send the demo link |
+| **Team lead** | Also the instances of their team: sales teams they lead, projects they manage, helpdesk teams they belong to | Also restart, back up, give or refuse more time |
+| **Administrator** | Every instance of the company, the panels and presets | Everything, including connecting panels, presets and deleting |
+
+Odoo enforces this with record rules, not only hidden menus; with several companies, people see the instances of
+their own companies only. Users never edit instance records directly.
 
 The token and the secret are visible to administrators only. Every request to the panel is signed, including the
 Odoo user it is made for (shown in the panel's audit log and counted in its per-person limits); redirects are never
@@ -87,11 +100,15 @@ followed and the panel address must use https. The instances' Odoo passwords are
 
 ## Using it
 
-- **Sudoo.sh → New instance**: plain Odoo, or a branch of a GitHub repository; version, edition, lifetime.
-- **Sudoo.sh → Instances**: every instance of your panels, refreshed every minute, with Open, Start, Pause,
-  Restart, Back up, Extend lifetime and Delete (a backup is always taken first).
+- **Sudoo.sh → New instance**: pick a preset and click **Create**; without presets (or as an administrator): plain
+  Odoo or a branch of a GitHub repository, version, edition, lifetime.
+- **Sudoo.sh → My instances** (everyone) and **All instances** (team leads, administrators), refreshed every minute,
+  with the buttons each level may use. A second click while the panel works is harmless: the panel answers with the
+  same job.
 - With the other apps: **Test instance** on a ticket or task, **Create demo** on an opportunity. The new instance
-  is linked to that record.
+  is linked to that record, **Send demo link** e-mails its link to the record's customer (never a password), and
+  when the record is won, lost, done or closed its instances are paused after a few days (3 by default) and
+  deleted when their lifetime ends.
 
 ## Adding instances to your own models
 
@@ -128,7 +145,9 @@ class Course(models.Model):
 ```
 
 Wizard fields you can preset: `instance_name`, `source` (`plain` or `repository`), `repository`, `branch`,
-`version`, `edition`, `lifetime_days`, `demo_data`, `install_modules`. The Helpdesk, CRM and Project apps are
+`version`, `edition`, `lifetime_days`, `demo_data`, `install_modules`. More hooks decide who sees the instances and
+when they are paused: `_sudoo_is_closed`, `_sudoo_team_domain`, `_sudoo_team_leads`, `_sudoo_customer` and
+`_sudoo_preset_domain` (see the [developer guide](docs/DEVELOPER_GUIDE.md)). The Helpdesk, CRM and Project apps are
 built exactly this way; read them as examples.
 
 Your own module may use any licence compatible with the Odoo Proprietary License (LGPL, MIT or proprietary), as
@@ -139,10 +158,10 @@ long as it does not copy code from these modules.
 | Path | What lives there |
 | :--- | :--- |
 | `sudoo_base/` | The Instance Manager, needed by every other app |
-| `sudoo_base/models/` | `sudoo.server` (a panel and what users may create on it), `sudoo.instance` (an instance and the scheduled sync), `sudoo.instance.mixin` (what other models inherit) |
+| `sudoo_base/models/` | `sudoo.server` (a panel and what users may create on it), `sudoo.preset` (ready-made instances), `sudoo.instance` (an instance, who sees it, the scheduled sync and the closed-record pause), `sudoo.instance.mixin` (what other models inherit) |
 | `sudoo_base/services/panel_client.py` | The only code that talks to a panel: signs each request and turns refusals into `PanelError` |
 | `sudoo_base/wizard/` | The **New instance** wizard (`sudoo.instance.create`) and its form |
-| `sudoo_base/views/`, `security/`, `data/` | Forms, lists and menus; groups and access rules; the scheduled sync |
+| `sudoo_base/views/`, `security/`, `data/` | Forms, lists and menus; groups, access and record rules; the scheduled actions and the demo link e-mail template |
 | `sudoo_base/tests/` | Tests, run by Odoo with `--test-enable`; the panel is faked, no network is used |
 | `sudoo_crm/`, `sudoo_helpdesk/`, `sudoo_project/` | One small app each: a model that inherits the mixin, and its buttons in `views/views.xml` |
 | `*/i18n/`, `*/static/description/` | Translations (Arabic); the Odoo Apps store page and images |
@@ -164,8 +183,8 @@ pre-commit run --all-files
 
 ## Versions
 
-One branch per Odoo version: `20.0`, `19.0`, `18.0` and `17.0`. Use the branch of the Odoo
-version your company runs. The instances you create can be any version the panel offers (16.0 and later).
+One branch per Odoo version: `20.0`, `19.0`, `18.0` and `17.0`. Use the branch of the Odoo version your company
+runs. The instances you create can be any version the panel offers (16.0 and later).
 
 ---
 
