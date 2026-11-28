@@ -4,6 +4,13 @@ _Sudoo.sh for Odoo · 4 modules (sudoo_base, sudoo_crm, sudoo_project, sudoo_hel
 
 This is the Module Completeness Checklist ("The Anatomy of a Complete Odoo Module", 20 areas) filled in for the Sudoo.sh apps for Odoo 20.0. Every item is marked **Included**, **Not applicable** or **Deferred**, and every deferred item says why. Items that need a running Odoo were run: a fresh install with the tests, an upgrade, an uninstall and reinstall, and the Arabic interface. The apps are also published for Odoo 17.0, 18.0 and 19.0 (branches of the same name); this documentation describes 20.0. Two things were **not** run and are said so wherever they matter: the Helpdesk app (it needs Odoo Enterprise) and a live Sudoo.sh panel (the tests use a patched panel client, the screenshots a stand-in panel with sample data).
 
+> **1.1.0 (28 November 2026):** this checklist was filled in for 1.0.0 and is not redone item by item. What 1.1.0
+> adds is covered by tests on the official Odoo 17.0 image, in an English and an Arabic (ar_001) database: 27 tests
+> (sudoo_base 19, sudoo_crm 6, sudoo_project 2), 0 failed, 0 errors, including who sees which instance (own,
+> linked record, team lead, other user), presets, a creation and an action sent twice, a busy panel, paged sync,
+> the demo link and the pause of closed records. Translations: every new term is in ar.po. Helpdesk is still not run
+> (Odoo Enterprise), and no live panel was used.
+
 **105 items:** 88 included · 13 not applicable · 4 deferred with a reason.
 
 ## Summary

@@ -10,9 +10,10 @@ from urllib.parse import urlsplit
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
-from ..services.panel_client import PanelClient, PanelError
+from ..services.panel_client import BUSY_WAIT_MAX_SECONDS, PanelClient, PanelError
 
 LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
+BUSY_WAIT_PARAM = "sudoo_base.busy_wait_max_seconds"  # system parameter: longest wait for a busy panel (0 to 30)
 
 
 class SudooServer(models.Model):
@@ -59,6 +60,12 @@ class SudooServer(models.Model):
         default=0,
         help="How many instances one Odoo user may have at a time; 0: no limit. " "The panel's own limits apply too.",
     )
+    pause_after_closed_days = fields.Integer(
+        string="Pause after the record is closed (days)",
+        default=3,
+        help="When the opportunity is won or lost, the task done or the ticket closed, its instances are paused "
+        "this many days later; they are deleted when their lifetime ends. 0: never paused for this.",
+    )
 
     @api.depends("instance_ids")
     def _compute_instance_count(self):
@@ -82,11 +89,17 @@ class SudooServer(models.Model):
             if not parts.hostname or parts.scheme not in ("https", "http") or (parts.scheme == "http" and not local):
                 raise ValidationError(_("The panel address must start with https:// (http:// only for localhost)."))
 
-    @api.constrains("default_lifetime_days", "max_lifetime_days", "max_instances_per_user")
+    @api.constrains("default_lifetime_days", "max_lifetime_days", "max_instances_per_user", "pause_after_closed_days")
     def _check_limits(self):
         """Refuse negative limits, and a default lifetime outside 1..longest lifetime. Raises ValidationError."""
         for server in self:
-            if min(server.default_lifetime_days, server.max_lifetime_days, server.max_instances_per_user) < 0:
+            limits = (
+                server.default_lifetime_days,
+                server.max_lifetime_days,
+                server.max_instances_per_user,
+                server.pause_after_closed_days,
+            )
+            if min(limits) < 0:
                 raise ValidationError(_("Lifetimes and limits cannot be negative."))
             if server.max_lifetime_days and not 0 < server.default_lifetime_days <= server.max_lifetime_days:
                 raise ValidationError(_("The default lifetime must be between 1 day and the longest lifetime."))
@@ -98,7 +111,21 @@ class SudooServer(models.Model):
         self.ensure_one()
         server = self.sudo()
         acting_for = None if server.acting_for_unsupported else self.env.user.login
-        return PanelClient(server.url, server.token, server.secret, acting_for=acting_for)
+        return PanelClient(
+            server.url, server.token, server.secret, acting_for=acting_for, busy_wait_max=self._busy_wait_max()
+        )
+
+    def _busy_wait_max(self):
+        """The longest wait before a busy panel is asked again: the system parameter
+        sudoo_base.busy_wait_max_seconds (0 to 30), BUSY_WAIT_MAX_SECONDS (10) when it is not set or not a number.
+        """
+        value = self.env["ir.config_parameter"].sudo().get_param(BUSY_WAIT_PARAM)
+        if value in (None, False, ""):
+            return BUSY_WAIT_MAX_SECONDS
+        try:
+            return min(max(int(value), 0), 30)
+        except (TypeError, ValueError):
+            return BUSY_WAIT_MAX_SECONDS
 
     def _call(self, method, path, **kwargs):
         """Send one signed request to this panel and return the answer's data (None for 204).
@@ -114,9 +141,9 @@ class SudooServer(models.Model):
                 if error.status != 401 or self.sudo().acting_for_unsupported:
                     raise
                 # a panel from before the signed acting-for line refuses the signature: once without it, and remember
-                answer = PanelClient(self.sudo().url, self.sudo().token, self.sudo().secret).request(
-                    method, path, **kwargs
-                )
+                answer = PanelClient(
+                    self.sudo().url, self.sudo().token, self.sudo().secret, busy_wait_max=self._busy_wait_max()
+                ).request(method, path, **kwargs)
                 self.sudo().acting_for_unsupported = True
                 return answer
         except PanelError as error:
@@ -131,6 +158,7 @@ class SudooServer(models.Model):
             "too_large": _("The panel at %(host)s sent an answer that is too large."),
             "redirect": _("The panel at %(host)s answered with a redirect. Check the panel address."),
             "refused": _("The panel refused this: %(detail)s"),
+            "busy": _("The panel is busy. Try again in a few seconds."),
         }
         template = messages.get(error.kind)
         return template % error.values if template else str(error)

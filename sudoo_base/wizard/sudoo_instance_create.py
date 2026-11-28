@@ -3,12 +3,18 @@
 on Create, then asks the panel for the instance.
 """
 
+import hashlib
+import json
 import re
+import secrets
 
 from markupsafe import Markup, escape
+from psycopg2 import IntegrityError
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
+
+from ..models.sudoo_preset import MODULE_NAME_RE
 
 PANEL_NAME_RE = re.compile(r"[^A-Za-z0-9 ._-]+")  # what the panel accepts in a name
 
@@ -37,6 +43,12 @@ class SudooInstanceCreate(models.TransientModel):
     lifetime_days = fields.Integer(string="Lifetime (days)", help="0 keeps it until it is deleted by hand.")
     demo_data = fields.Boolean(string="Load demo data")
     install_modules = fields.Boolean(string="Install the repository's modules", default=True)
+    modules = fields.Char(help="More modules to install, separated by commas")
+    preset_id = fields.Many2one(
+        "sudoo.preset", string="Preset", domain="[('id', 'in', available_preset_ids)]", ondelete="cascade"
+    )
+    available_preset_ids = fields.Many2many("sudoo.preset", compute="_compute_presets")
+    free_form = fields.Boolean(compute="_compute_presets")
     res_model = fields.Char()
     res_id = fields.Many2oneReference(model_field="res_model")
 
@@ -46,6 +58,53 @@ class SudooInstanceCreate(models.TransientModel):
     allow_demo_data = fields.Boolean(related="server_id.allow_demo_data")
     enterprise_possible = fields.Boolean(compute="_compute_policy")
     policy_html = fields.Html(compute="_compute_policy", sanitize=False)
+
+    # ------------------------------------------------------------------ presets
+
+    @api.model
+    def default_get(self, fields_list):
+        """Start with the first preset offered for the record (or anywhere), and its values."""
+        values = super().default_get(fields_list)
+        presets = self._presets_for(values.get("res_model"), values.get("res_id"))
+        if presets and "preset_id" in fields_list and not values.get("preset_id"):
+            values["preset_id"] = presets[0].id
+            values.update(presets[0]._wizard_values())
+            values["instance_name"] = values.get("instance_name") or presets[0].instance_name or False
+        return values
+
+    @api.model
+    def _presets_for(self, res_model, res_id):
+        """The presets offered for that record (sudoo.instance.mixin._sudoo_preset_domain), or those offered
+        everywhere when there is no record; only presets of the user's companies (record rules)."""
+        domain = [("app", "=", "any")]
+        if res_model and res_id and res_model in self.env:
+            record = self.env[res_model].browse(res_id).exists()
+            if record and hasattr(record, "_sudoo_preset_domain"):
+                domain = record._sudoo_preset_domain()
+        return self.env["sudoo.preset"].search(domain)
+
+    def _is_admin(self):
+        """Whether the user is a Sudoo.sh administrator (they fill in every field themselves)."""
+        return self.env.user.has_group("sudoo_base.group_sudoo_manager")
+
+    @api.depends("res_model", "res_id", "preset_id")
+    def _compute_presets(self):
+        """The presets offered, and whether the form shows every field (free_form): for administrators, when no
+        preset is offered, or when the chosen preset lets users change it. Otherwise: pick a preset, click Create.
+        """
+        admin = self._is_admin()
+        for wizard in self:
+            presets = wizard._presets_for(wizard.res_model, wizard.res_id)
+            wizard.available_preset_ids = presets
+            wizard.free_form = admin or not presets or bool(wizard.preset_id.allow_changes)
+
+    @api.onchange("preset_id")
+    def _onchange_preset_id(self):
+        """Fill the form with the chosen preset's values (the name only when none is set)."""
+        if self.preset_id:
+            for key, value in self.preset_id._wizard_values().items():
+                self[key] = value
+            self.instance_name = self.instance_name or self.preset_id.instance_name
 
     # ------------------------------------------------------------------ defaults and what is allowed
 
@@ -154,6 +213,17 @@ class SudooInstanceCreate(models.TransientModel):
         server = self.server_id
         if not self.env.user.has_group("sudoo_base.group_sudoo_user"):
             raise AccessError(_("You need the Sudoo.sh User access to create instances."))
+        if self.res_model:
+            # an instance follows its record: only a record the user may read
+            if self.res_model not in self.env or "sudoo_instance_ids" not in self.env[self.res_model]._fields:
+                raise UserError(_("Instances cannot be made for this kind of record."))
+            self.env[self.res_model].browse(self.res_id).check_access_rights("read")
+            self.env[self.res_model].browse(self.res_id).check_access_rule("read")
+        presets = self._presets_for(self.res_model, self.res_id)
+        if presets and not self._is_admin() and self.preset_id not in presets:
+            raise UserError(_("Choose one of the presets your administrator prepared."))
+        if any(not MODULE_NAME_RE.match(name) for name in self._module_list()):
+            raise UserError(_("Modules: technical names only (a-z, 0-9 and _), separated by commas."))
         if self.source not in self._allowed_sources():
             raise UserError(_("Your administrator does not allow this kind of instance on %s.", server.name))
         if self.source == "repository" and not (self.repository or "").startswith(
@@ -189,6 +259,17 @@ class SudooInstanceCreate(models.TransientModel):
 
     # ------------------------------------------------------------------ creating
 
+    def _module_list(self):
+        """The extra modules as a list of names."""
+        self.ensure_one()
+        return [name.strip() for name in (self.modules or "").split(",") if name.strip()]
+
+    def _apply_preset(self):
+        """For users who may not change a preset: put the preset's values back, whatever the form sent."""
+        self.ensure_one()
+        if self.preset_id and not self._is_admin() and not self.preset_id.allow_changes:
+            self.write(self.preset_id._wizard_values())
+
     def _panel_body(self):
         """The JSON body of POST /instances. The name is cut to the characters and length the panel accepts;
         repository fields are sent only for a repository instance.
@@ -209,43 +290,83 @@ class SudooInstanceCreate(models.TransientModel):
                 branch=(self.branch or "main").strip(),
                 install_modules=self.install_modules,
             )
+        if self._module_list():
+            body["modules"] = self._module_list()
         return body
 
     def action_create(self):
-        """Button: check the rules, ask the panel for the instance and open its new record.
+        """Button: check the rules, ask the panel for the instance and open its record.
 
         The record is created with sudo() for the user who asked (users only read instances), in the
-        creating status; the sync fills in the link later. Raises AccessError or UserError when a rule is
-        broken, and UserError when the panel refuses.
+        creating status; the sync fills in the link later. The same creation sent twice (a double click, a retry)
+        gets the first one's job back from the panel: the record made for it is opened again, without an error
+        and without a second record. Raises AccessError or UserError when a rule is broken, and UserError when
+        the panel refuses.
         """
         self.ensure_one()
-        self._check_policy()
-        job = self.server_id._call("POST", "/instances", body=self._panel_body()) or {}
-        # users only read instances; the record is written by the module, for the user who asked
-        instance = (
+        self._apply_preset()
+        body = self._panel_body()
+        request_hash = hashlib.sha256(
+            json.dumps([self.server_id.id, body], sort_keys=True, default=str).encode()
+        ).hexdigest()
+        same = (
             self.env["sudoo.instance"]
             .sudo()
-            .create(
-                {
-                    "name": job.get("instance") or self.instance_name or _("new instance"),
-                    "server_id": self.server_id.id,
-                    "user_id": self.env.user.id,
-                    "status": "creating",
-                    "last_job_id": job.get("id"),
-                    "odoo_version": self.version_id.name,
-                    "edition": self.edition,
-                    "source": self.source,
-                    "repository": self.repository if self.source == "repository" else False,
-                    "branch": self.branch if self.source == "repository" else False,
-                    "lifetime_days": self.lifetime_days,
-                    "res_model": self.res_model or False,
-                    "res_id": self.res_id or False,
-                }
+            .search(
+                [
+                    ("user_id", "=", self.env.user.id),
+                    ("request_hash", "=", request_hash),
+                    ("status", "=", "creating"),
+                ],
+                limit=1,
             )
         )
+        if same:
+            return self._open(same)  # sent twice while the first one is being created: that one, as the panel does
+        self._check_policy()
+        job = self.server_id._call("POST", "/instances", body=body, idempotency_key=secrets.token_urlsafe(18)) or {}
+        name = job.get("instance") or self.instance_name or _("new instance")
+        values = {
+            "user_id": self.env.user.id,
+            "status": "creating",
+            "last_job_id": job.get("id"),
+            "odoo_version": self.version_id.name,
+            "edition": self.edition,
+            "source": self.source,
+            "repository": self.repository if self.source == "repository" else False,
+            "branch": self.branch if self.source == "repository" else False,
+            "lifetime_days": self.lifetime_days,
+            "res_model": self.res_model or False,
+            "res_id": self.res_id or False,
+            "record_closed_at": False,
+            "paused_for_record": False,
+            "more_time_requested_by": False,
+            "request_hash": request_hash,
+        }
+        # users only read instances; the record is written by the module, for the user who asked
+        instances = self.env["sudoo.instance"].sudo()
+        instance = instances.search([("server_id", "=", self.server_id.id), ("name", "=", name)], limit=1)
+        if instance and job.get("id") and instance.last_job_id == job.get("id"):
+            return self._open(instance)  # sent twice: the panel answered with the creation already started
+        try:
+            with self.env.cr.savepoint():
+                if instance:  # a name used before (deleted since), or listed by the sync a moment ago
+                    instance.write(values)
+                else:
+                    instance = instances.create(dict(values, name=name, server_id=self.server_id.id))
+        except IntegrityError:
+            # the same creation, recorded by a request sent at the same moment: show that one
+            action = self.env["ir.actions.act_window"]._for_xml_id("sudoo_base.action_sudoo_instance")
+            action["domain"] = [("server_id", "=", self.server_id.id), ("name", "=", name)]
+            return action
         instance.message_post(
             body=_("Creation requested by %s. The link appears here when it is ready.", self.env.user.name)
         )
+        return self._open(instance)
+
+    @staticmethod
+    def _open(instance):
+        """The action that opens one instance's form."""
         return {
             "type": "ir.actions.act_window",
             "res_model": "sudoo.instance",
