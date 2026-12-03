@@ -97,6 +97,22 @@ class TestPanel38(TransactionCase):
             {"name": "sales-demo", "server_id": self.server.id, "status": "online"}
         )
 
+    def test_creation_line_is_a_whole_sentence(self):
+        """The chatter's creation line is one sentence (not "<model> created"), so the Arabic file can translate it."""
+        self.assertEqual(self.instance._creation_message(), "Sudoo.sh instance created")
+
+    def test_arabic_file_entries_all_load(self):
+        """Every entry of ar.po carries a source location; Odoo skips an entry without one (its text stays English)."""
+        import polib
+
+        from odoo.tools import file_path
+
+        entries = polib.pofile(file_path("sudoo_base/i18n/ar.po"))
+        self.assertFalse([entry.msgid for entry in entries if entry.msgid and not entry.occurrences])
+        translated = {entry.msgid for entry in entries if entry.msgstr}
+        for source in ("Stage", "Development", "Automatic Odoo updates", "Status Note", "Sudoo.sh instance created"):
+            self.assertIn(source, translated)
+
     def sync(self, *data):
         """Sync the panel's list of instances."""
         self.panel.answers["/instances"] = list(data)
