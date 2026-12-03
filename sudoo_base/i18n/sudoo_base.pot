@@ -1397,65 +1397,96 @@ msgid "sales-demo"
 msgstr ""
 
 #. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
 msgid "Waiting for room on the panel. It is created as soon as another instance stops."
 msgstr ""
 
 #. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
 msgid "Paused to save resources. It wakes up by itself on the next visit to its link, or press Start."
 msgstr ""
 
 #. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
 msgid "Waking up. This takes a minute; the status updates by itself."
 msgstr ""
 
 #. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
 msgid "Stopped at the end of its lifetime. The panel deletes it a few days later."
 msgstr ""
 
 #. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
 msgid "%s is a production instance. Pause it, delete it or change its lifetime in the panel."
 msgstr ""
 
 #. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
 msgid "%s was stopped at the end of its lifetime; the panel gives no more time to it."
 msgstr ""
 
 #. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
 msgid "More time was not given. %s"
 msgstr ""
 
 #. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
 msgid "%(title)s requested by %(user)s. The panel has no room right now: it waits in line (position %(position)s)."
 msgstr ""
 
 #. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/wizard/sudoo_instance_create.py:0
 msgid "Creation requested by %(user)s. The panel has no room right now: it is created when another instance stops (position %(position)s)."
 msgstr ""
 
 #. module: sudoo_base
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__stage
 msgid "Stage"
 msgstr ""
 
 #. module: sudoo_base
+#: model:ir.model.fields.selection,name:sudoo_base.selection__sudoo_instance__stage__production
 msgid "Production"
 msgstr ""
 
 #. module: sudoo_base
+#: model:ir.model.fields.selection,name:sudoo_base.selection__sudoo_instance__stage__staging
 msgid "Staging"
 msgstr ""
 
 #. module: sudoo_base
+#: model:ir.model.fields.selection,name:sudoo_base.selection__sudoo_instance__stage__development
 msgid "Development"
 msgstr ""
 
 #. module: sudoo_base
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__auto_update
 msgid "Automatic Odoo updates"
 msgstr ""
 
 #. module: sudoo_base
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__status_note
 msgid "Status Note"
 msgstr ""
 
 #. module: sudoo_base
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__expired_at
 msgid "Expired At"
+msgstr ""
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
+msgid "Sudoo.sh instance created"
 msgstr ""
