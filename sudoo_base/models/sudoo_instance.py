@@ -122,6 +122,12 @@ class SudooInstance(models.Model):
 
     _name_server_unique = models.Constraint("unique(server_id, name)", "An instance name is unique per panel.")
 
+    def _creation_message(self):
+        """The line Odoo logs when a record is created. Its own wording ("<model> created") does not read right in
+        Arabic, so this one is a whole sentence the Arabic file translates."""
+        self.ensure_one()
+        return _("Sudoo.sh instance created")
+
     @api.depends("status", "expired_at", "waiting_for_capacity")
     def _compute_status_note(self):
         """One sentence under the status for the states that need explaining: waiting for room, paused (it wakes by
