@@ -254,6 +254,25 @@ class SudooInstance(models.Model):
         checks in the action that asked for it."""
         return self.sudo().write(values)
 
+    def _chatter_lang(self):
+        """The language the chatter lines about this instance are written in: the requester's language, else the
+        company's; never the language of the cron or of the session that happened to run the refresh."""
+        self.ensure_one()
+        if self.user_id.lang:
+            return self.user_id.lang
+        return self.company_id.partner_id.lang or None
+
+    def _for_chatter(self):
+        """This instance in its chatter language (see _chatter_lang): what it then writes and posts reads right."""
+        self.ensure_one()
+        lang = self._chatter_lang()
+        return self.with_context(lang=lang) if lang else self
+
+    def _chatter_text(self, message, *args, **kwargs):
+        """`message` translated into the chatter language: _() reads this recordset's own language in this frame."""
+        self = self._for_chatter()
+        return _(message, *args, **kwargs)
+
     def _run(self, action, title, body=None):
         """Ask the panel to run an action (start, pause...) on each instance.
 
@@ -265,29 +284,34 @@ class SudooInstance(models.Model):
         """
         self.check_access("read")
         for instance in self:
-            job = instance.server_id._call(
+            chatter = instance._for_chatter()
+            job = chatter.server_id._call(
                 "POST",
-                f"{instance._path()}/actions/{action}",
+                f"{chatter._path()}/actions/{action}",
                 body=body or {},
                 idempotency_key=secrets.token_urlsafe(18),
             )
             job = job or {}
             if _is_queued(job):  # no job yet: the panel has no room, and the request waits in its line
-                instance.message_post(
-                    body=_(
+                chatter.message_post(
+                    body=chatter._chatter_text(
                         "%(title)s requested by %(user)s. The panel has no room right now: "
                         "it waits in line (position %(position)s).",
-                        title=title,
+                        title=chatter._chatter_text(title),
                         user=self.env.user.name,
                         position=job["position"],
                     )
                 )
                 continue
             job_id = job.get("id")
-            already = bool(job_id) and job_id == instance.last_job_id
-            instance._write_as_module({"status": "busy", "last_job_id": job_id})
+            already = bool(job_id) and job_id == chatter.last_job_id
+            chatter._write_as_module({"status": "busy", "last_job_id": job_id})
             if not already:
-                instance.message_post(body=_("%(title)s requested by %(user)s.", title=title, user=self.env.user.name))
+                chatter.message_post(
+                    body=chatter._chatter_text(
+                        "%(title)s requested by %(user)s.", title=chatter._chatter_text(title), user=self.env.user.name
+                    )
+                )
         return True
 
     def action_open(self):
@@ -299,23 +323,23 @@ class SudooInstance(models.Model):
 
     def action_start(self):
         """Button: start the instance on the panel (see _run)."""
-        return self._run("start", _("Start"))
+        return self._run("start", "Start")
 
     def action_pause(self):
         """Button: pause the instance on the panel (see _run). Not for production instances (the panel asks to
         confirm that, which a connected app cannot)."""
         self._refuse_production()
-        return self._run("pause", _("Pause"))
+        return self._run("pause", "Pause")
 
     def action_restart(self):
         """Button (team leads and administrators): restart the instance on the panel (see _run)."""
         self._check_team_lead()
-        return self._run("restart", _("Restart"))
+        return self._run("restart", "Restart")
 
     def action_backup(self):
         """Button (team leads and administrators): take a backup of the instance on the panel (see _run)."""
         self._check_team_lead()
-        return self._run("backup", _("Back up"))
+        return self._run("backup", "Back up")
 
     def _check_manager(self):
         """Raise AccessError unless the user is a Sudoo.sh administrator."""
@@ -350,8 +374,9 @@ class SudooInstance(models.Model):
             instance._apply(data or {})
             asked_by = instance.more_time_requested_by
             instance._write_as_module({"more_time_requested_by": False})
-            instance.message_post(
-                body=_("Lifetime extended to %s days.", days),
+            chatter = instance._for_chatter()
+            chatter.message_post(
+                body=chatter._chatter_text("Lifetime extended to %s days.", days),
                 partner_ids=asked_by.partner_id.ids,
             )
         return True
@@ -367,8 +392,9 @@ class SudooInstance(models.Model):
             if instance.more_time_requested_by or instance.status == "deleted" or not instance.lifetime_days:
                 continue
             instance._write_as_module({"more_time_requested_by": self.env.user.id})
-            instance.sudo().message_post(
-                body=_("%s asks for more time for this instance.", self.env.user.name),
+            chatter = instance._for_chatter()
+            chatter.sudo().message_post(
+                body=chatter._chatter_text("%s asks for more time for this instance.", self.env.user.name),
                 partner_ids=instance._approvers().partner_id.ids,
                 author_id=self.env.user.partner_id.id,
             )
@@ -381,8 +407,11 @@ class SudooInstance(models.Model):
         for instance in self.filtered("more_time_requested_by"):
             asked_by = instance.more_time_requested_by
             instance._write_as_module({"more_time_requested_by": False})
-            instance.message_post(
-                body=_("More time was not given; the lifetime stays %s days.", instance.lifetime_days),
+            chatter = instance._for_chatter()
+            chatter.message_post(
+                body=chatter._chatter_text(
+                    "More time was not given; the lifetime stays %s days.", instance.lifetime_days
+                ),
                 partner_ids=asked_by.partner_id.ids,
             )
         return True
@@ -450,7 +479,10 @@ class SudooInstance(models.Model):
         for instance in self:
             instance.server_id._call("DELETE", instance._path(), body={"confirm": instance.name})
             instance._write_as_module({"status": "busy"})
-            instance.message_post(body=_("Deletion requested by %s; a backup is taken first.", self.env.user.name))
+            chatter = instance._for_chatter()
+            chatter.message_post(
+                body=chatter._chatter_text("Deletion requested by %s; a backup is taken first.", self.env.user.name)
+            )
         return True
 
     def action_open_record(self):
@@ -469,6 +501,7 @@ class SudooInstance(models.Model):
     def _apply(self, data):
         """Copy what the panel says about the instance onto the record."""
         self.ensure_one()
+        self = self._for_chatter()  # the lines this writes (tracking, the ready notice) use the chatter language
         odoo, git, settings = data.get("odoo") or {}, data.get("git") or {}, data.get("settings") or {}
         values = {
             "status": data.get("status") if data.get("status") in dict(STATUSES) else "unknown",
@@ -504,6 +537,7 @@ class SudooInstance(models.Model):
     def _notify_ready(self):
         """Tell the record the instance was made for (sudoo.instance.mixin) that it is ready."""
         self.ensure_one()
+        self = self._for_chatter()  # the ready line uses the chatter language, not the sync runner's
         self.message_post(body=_("Ready: %s", self.url or self.name))
         if self.res_model and self.res_id and self.res_model in self.env:
             record = self.env[self.res_model].browse(self.res_id).exists()
@@ -524,10 +558,13 @@ class SudooInstance(models.Model):
                 instance.name: instance
                 for instance in self.with_context(active_test=False).search([("server_id", "=", server.id)])
             }
+            # instances made outside Odoo have no requester: their creation line uses the company's language
+            lang = server.company_id.partner_id.lang if server.company_id else None
+            creator = self.sudo().with_context(lang=lang) if lang else self.sudo()
             for data in listed:
                 if not isinstance(data, dict) or not INSTANCE_NAME_RE.match(str(data.get("name") or "")):
                     continue  # never store what is not an instance of the panel
-                instance = known.pop(data["name"], None) or self.sudo().create(
+                instance = known.pop(data["name"], None) or creator.create(
                     {"name": data["name"], "server_id": server.id, "user_id": False, "status": "unknown"}
                 )
                 instance._apply(data)
@@ -536,7 +573,7 @@ class SudooInstance(models.Model):
                 if gone.status == "creating" and gone.waiting_for_capacity and gone.create_date > cutoff:
                     continue  # waiting in the panel's capacity queue: not listed until it starts
                 if gone.status != "deleted":
-                    gone._write_as_module({"status": "deleted", "url": False})
+                    gone._for_chatter()._write_as_module({"status": "deleted", "url": False})
 
     @api.model
     def _list_all(self, server):
@@ -591,8 +628,9 @@ class SudooInstance(models.Model):
             if not instance.record_closed_at:
                 instance._write_as_module({"record_closed_at": now})
                 if hasattr(record, "message_post"):
-                    record.message_post(
-                        body=_(
+                    lang = instance._chatter_lang()
+                    (record.with_context(lang=lang) if lang else record).message_post(
+                        body=instance._chatter_text(
                             "The instance %(name)s will be paused in %(days)s days, as this record is closed.",
                             name=instance.name,
                             days=days,
@@ -605,20 +643,25 @@ class SudooInstance(models.Model):
                 and instance.record_closed_at + timedelta(days=days) <= now
             ):
                 try:
-                    instance._run("pause", _("Pause"))
+                    instance._run("pause", "Pause")
                 except (PanelError, UserError) as error:
                     _logger.warning("Sudoo.sh: could not pause %s: %s", instance.name, error)
                     continue
                 instance._write_as_module({"paused_for_record": True})
                 if hasattr(record, "message_post"):
+                    lang = instance._chatter_lang()
                     message = (
-                        _(
+                        instance._chatter_text(
                             "The instance %(name)s was paused, as this record is closed. "
                             "It is deleted when its lifetime ends (%(days)s days).",
                             name=instance.name,
                             days=instance.lifetime_days,
                         )
                         if instance.lifetime_days
-                        else _("The instance %s was paused, as this record is closed.", instance.name)
+                        else instance._chatter_text(
+                            "The instance %s was paused, as this record is closed.", instance.name
+                        )
                     )
+                    if lang:
+                        record = record.with_context(lang=lang)
                     record.message_post(body=message)
