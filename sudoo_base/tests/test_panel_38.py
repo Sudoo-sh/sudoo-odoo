@@ -290,3 +290,69 @@ class TestPanel38(TransactionCase):
         self.sync(listed(url=None))
         self.sync(listed(url=None))
         self.assertTrue(any("Ready" in (message.body or "") for message in self.instance.message_ids))
+
+    # ------------------------------------------------------------------ the chatter's language
+
+    def test_refresh_writes_chatter_lines_in_the_requesters_language(self):
+        """The refresh runs in whatever session starts it (the cron's, another user's); the lines it writes are in
+        the instance requester's language, never the session's: an English requester's line stays English when the
+        refresh runs in an Arabic session, and an Arabic requester's line stays Arabic in an English session."""
+        self.env["res.lang"]._activate_lang("ar_001")
+        english = new_test_user(self.env, login="buyer38en", groups="sudoo_base.group_sudoo_user", lang="en_US")
+        arabic = new_test_user(self.env, login="buyer38ar", groups="sudoo_base.group_sudoo_user", lang="ar_001")
+        made = {}
+        for user, name in ((english, "en-demo"), (arabic, "ar-demo")):
+            made[name] = self.env["sudoo.instance"].create(
+                {"name": name, "server_id": self.server.id, "status": "creating", "user_id": user.id}
+            )
+
+        # the refresh in an Arabic session: the English requester's line is English, the Arabic one's Arabic
+        self.panel.answers["/instances"] = [listed("en-demo"), listed("ar-demo")]
+        with self.faked():
+            self.env["sudoo.instance"].with_context(lang="ar_001")._sync_servers(self.server)
+        ready_en = [m.body for m in made["en-demo"].message_ids if "Ready" in (m.body or "")]
+        self.assertEqual(len(ready_en), 1)
+        self.assertIn(LINK, ready_en[0])
+        ready_ar = [m.body for m in made["ar-demo"].message_ids if "\u062c\u0627\u0647\u0632\u0629" in (m.body or "")]
+        self.assertEqual(len(ready_ar), 1)
+        self.assertIn(LINK, ready_ar[0])
+        # the reverse: a refresh in an English session still writes the Arabic requester's line in Arabic
+        made["ar-demo"]._write_as_module({"status": "creating"})
+        with self.faked():
+            self.env["sudoo.instance"].with_context(lang="en_US")._sync_servers(self.server)
+        ready_ar2 = [m.body for m in made["ar-demo"].message_ids if "\u062c\u0627\u0647\u0632\u0629" in (m.body or "")]
+        self.assertEqual(len(ready_ar2), 2)
+        # a deletion the refresh sees marks the instance deleted; the line each requester reads in their own
+        # language has its own test below
+        self.panel.answers["/instances"] = [listed("ar-demo")]
+        with self.faked():
+            self.env["sudoo.instance"].with_context(lang="ar_001")._sync_servers(self.server)
+        self.assertEqual(made["en-demo"].status, "deleted")
+        self.panel.answers["/instances"] = []
+        with self.faked():
+            self.env["sudoo.instance"].with_context(lang="en_US")._sync_servers(self.server)
+        self.assertEqual(made["ar-demo"].status, "deleted")
+
+    def test_one_refresh_tells_each_deletion_in_the_requesters_language(self):
+        """One refresh deleting an English and an Arabic requester's instances tells each in their own language,
+        whether the refresh runs in an English or an Arabic session. The tracked status line is Odoo's own
+        rendering; the sentence checked here is ours."""
+        self.env["res.lang"]._activate_lang("ar_001")
+        english = new_test_user(self.env, login="buyer38cen", groups="sudoo_base.group_sudoo_user", lang="en_US")
+        arabic = new_test_user(self.env, login="buyer38car", groups="sudoo_base.group_sudoo_user", lang="ar_001")
+        made = {}
+        for session_lang, tag in (("en_US", "en"), ("ar_001", "ar")):
+            for user, suffix in ((english, "en"), (arabic, "ar")):
+                name = f"gone-{tag}-{suffix}"
+                made[name] = self.env["sudoo.instance"].create(
+                    {"name": name, "server_id": self.server.id, "status": "online", "user_id": user.id}
+                )
+            self.panel.answers["/instances"] = []
+            with self.faked():
+                self.env["sudoo.instance"].with_context(lang=session_lang)._sync_servers(self.server)
+        for name, instance in made.items():
+            self.assertEqual(instance.status, "deleted", name)
+            line_en = "This instance was deleted on the panel."
+            line = line_en if name.endswith("-en") else "حُذفت هذه النسخة على لوحة التحكم."
+            bodies = [(m.body or "") for m in instance.message_ids]
+            self.assertTrue(any(line in body for body in bodies), name)
