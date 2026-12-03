@@ -1490,3 +1490,9 @@ msgstr ""
 #: code:addons/sudoo_base/models/sudoo_instance.py:0
 msgid "Sudoo.sh instance created"
 msgstr ""
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
+msgid "This instance was deleted on the panel."
+msgstr ""
