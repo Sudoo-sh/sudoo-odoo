@@ -104,6 +104,7 @@ class TestPanel38(TransactionCase):
     def test_arabic_file_entries_all_load(self):
         """Every entry of ar.po carries a source location; Odoo skips an entry without one (its text stays English)."""
         import polib
+
         from odoo.tools import file_path
 
         entries = polib.pofile(file_path("sudoo_base/i18n/ar.po"))
