@@ -14,6 +14,7 @@ from psycopg2 import IntegrityError
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 
+from ..models.sudoo_instance import _is_queued
 from ..models.sudoo_preset import MODULE_NAME_RE
 
 PANEL_NAME_RE = re.compile(r"[^A-Za-z0-9 ._-]+")  # what the panel accepts in a name
@@ -325,10 +326,13 @@ class SudooInstanceCreate(models.TransientModel):
         self._check_policy()
         job = self.server_id._call("POST", "/instances", body=body, idempotency_key=secrets.token_urlsafe(18)) or {}
         name = job.get("instance") or self.instance_name or _("new instance")
+        queued = _is_queued(job)  # no job yet: the panel has no room and keeps the request in its line
         values = {
             "user_id": self.env.user.id,
             "status": "creating",
-            "last_job_id": job.get("id"),
+            "waiting_for_capacity": queued,
+            "ready_wait": 0,
+            "last_job_id": False if queued else job.get("id"),
             "odoo_version": self.version_id.name,
             "edition": self.edition,
             "source": self.source,
@@ -345,7 +349,7 @@ class SudooInstanceCreate(models.TransientModel):
         # users only read instances; the record is written by the module, for the user who asked
         instances = self.env["sudoo.instance"].sudo()
         instance = instances.search([("server_id", "=", self.server_id.id), ("name", "=", name)], limit=1)
-        if instance and job.get("id") and instance.last_job_id == job.get("id"):
+        if instance and not queued and job.get("id") and instance.last_job_id == job.get("id"):
             return self._open(instance)  # sent twice: the panel answered with the creation already started
         try:
             with self.env.cr.savepoint():
@@ -358,9 +362,19 @@ class SudooInstanceCreate(models.TransientModel):
             action = self.env["ir.actions.act_window"]._for_xml_id("sudoo_base.action_sudoo_instance")
             action["domain"] = [("server_id", "=", self.server_id.id), ("name", "=", name)]
             return action
-        instance.message_post(
-            body=_("Creation requested by %s. The link appears here when it is ready.", self.env.user.name)
-        )
+        if queued:
+            instance.message_post(
+                body=_(
+                    "Creation requested by %(user)s. The panel has no room right now: "
+                    "it is created when another instance stops (position %(position)s).",
+                    user=self.env.user.name,
+                    position=job["position"],
+                )
+            )
+        else:
+            instance.message_post(
+                body=_("Creation requested by %s. The link appears here when it is ready.", self.env.user.name)
+            )
         return self._open(instance)
 
     @staticmethod
