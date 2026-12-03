@@ -581,7 +581,9 @@ class SudooInstance(models.Model):
                 if gone.status == "creating" and gone.waiting_for_capacity and gone.create_date > cutoff:
                     continue  # waiting in the panel's capacity queue: not listed until it starts
                 if gone.status != "deleted":
-                    gone._for_chatter()._write_as_module({"status": "deleted", "url": False})
+                    chatter = gone._for_chatter()
+                    chatter._write_as_module({"status": "deleted", "url": False})
+                    chatter.message_post(body=chatter._chatter_text("This instance was deleted on the panel."))
 
     @api.model
     def _list_all(self, server):

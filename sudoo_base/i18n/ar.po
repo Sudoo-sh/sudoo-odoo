@@ -1539,3 +1539,9 @@ msgstr "انتهى عمرها في"
 #: code:addons/sudoo_base/models/sudoo_instance.py:0
 msgid "Sudoo.sh instance created"
 msgstr "أُنشئت نسخة Sudoo.sh"
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
+msgid "This instance was deleted on the panel."
+msgstr "حُذفت هذه النسخة على لوحة التحكم."
