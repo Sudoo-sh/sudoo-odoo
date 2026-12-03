@@ -103,13 +103,14 @@ class TestPanel38(TransactionCase):
 
     def test_arabic_file_entries_all_load(self):
         """Every entry of ar.po carries a source location; Odoo skips an entry without one (its text stays English)."""
-        from odoo.tools import file_open
-        from odoo.tools.translate import translation_file_reader
+        import polib
+        from odoo.tools import file_path
 
-        with file_open("sudoo_base/i18n/ar.po", "rb") as handle:
-            loaded = {row["src"] for row in translation_file_reader(handle, fileformat="po")}
+        entries = polib.pofile(file_path("sudoo_base/i18n/ar.po"))
+        self.assertFalse([entry.msgid for entry in entries if entry.msgid and not entry.occurrences])
+        translated = {entry.msgid for entry in entries if entry.msgstr}
         for source in ("Stage", "Development", "Automatic Odoo updates", "Status Note", "Sudoo.sh instance created"):
-            self.assertIn(source, loaded)
+            self.assertIn(source, translated)
 
     def sync(self, *data):
         """Sync the panel's list of instances."""
