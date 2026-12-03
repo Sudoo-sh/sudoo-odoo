@@ -185,6 +185,14 @@ pre-commit run --all-files
 One branch per Odoo version: `20.0`, `19.0`, `18.0` and `17.0`. Use the branch of the Odoo version your company
 runs. The instances you create can be any version the panel offers (16.0 and later).
 
+| App version | Works with Sudoo.sh panel | Notes |
+| :--- | :--- | :--- |
+| 1.2.0 | 3.8 (checked against 3.8.6) | Shows stage, automatic updates and paused or waking instances; hides what a connected app may not do; follows a request that waits for capacity |
+| 1.1.0 | 3.7 | Roles, presets, closed-record pausing |
+
+Older panels keep working. Instance passwords are never shown in Odoo: they are protected in panel 3.8, so open the
+instance in the panel when you need one.
+
 ---
 
 <sub>Copyright (c) 2026 Sudoo.sh. Odoo is a trademark of Odoo S.A.; Sudoo.sh is not affiliated with Odoo S.A.</sub>

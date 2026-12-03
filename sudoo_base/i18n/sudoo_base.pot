@@ -1395,3 +1395,67 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:sudoo_base.sudoo_preset_view_form
 msgid "sales-demo"
 msgstr ""
+
+#. module: sudoo_base
+msgid "Waiting for room on the panel. It is created as soon as another instance stops."
+msgstr ""
+
+#. module: sudoo_base
+msgid "Paused to save resources. It wakes up by itself on the next visit to its link, or press Start."
+msgstr ""
+
+#. module: sudoo_base
+msgid "Waking up. This takes a minute; the status updates by itself."
+msgstr ""
+
+#. module: sudoo_base
+msgid "Stopped at the end of its lifetime. The panel deletes it a few days later."
+msgstr ""
+
+#. module: sudoo_base
+msgid "%s is a production instance. Pause it, delete it or change its lifetime in the panel."
+msgstr ""
+
+#. module: sudoo_base
+msgid "%s was stopped at the end of its lifetime; the panel gives no more time to it."
+msgstr ""
+
+#. module: sudoo_base
+msgid "More time was not given. %s"
+msgstr ""
+
+#. module: sudoo_base
+msgid "%(title)s requested by %(user)s. The panel has no room right now: it waits in line (position %(position)s)."
+msgstr ""
+
+#. module: sudoo_base
+msgid "Creation requested by %(user)s. The panel has no room right now: it is created when another instance stops (position %(position)s)."
+msgstr ""
+
+#. module: sudoo_base
+msgid "Stage"
+msgstr ""
+
+#. module: sudoo_base
+msgid "Production"
+msgstr ""
+
+#. module: sudoo_base
+msgid "Staging"
+msgstr ""
+
+#. module: sudoo_base
+msgid "Development"
+msgstr ""
+
+#. module: sudoo_base
+msgid "Automatic Odoo updates"
+msgstr ""
+
+#. module: sudoo_base
+msgid "Status Note"
+msgstr ""
+
+#. module: sudoo_base
+msgid "Expired At"
+msgstr ""

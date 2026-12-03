@@ -3,7 +3,7 @@
     "name": "Sudoo.sh Instance Manager",
     "summary": "Create, start, pause, back up and delete Odoo demo, test and training instances on your "
     "Sudoo.sh server, from inside Odoo",
-    "version": "20.0.1.1.0",
+    "version": "20.0.1.2.0",
     "category": "Productivity",
     "author": "Sudoo.sh",
     "website": "https://sudoo.sh",
