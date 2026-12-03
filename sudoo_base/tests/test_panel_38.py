@@ -305,10 +305,18 @@ class TestPanel38(TransactionCase):
             made[name] = self.env["sudoo.instance"].create(
                 {"name": name, "server_id": self.server.id, "status": "creating", "user_id": user.id}
             )
+
+        def flush_tracking():
+            """Write the deferred tracking messages and values now (Odoo writes them at the cursor flush)."""
+            self.env.flush_all()
+            self.cr.flush()
+
+        flush_tracking()  # a record created in the test's own transaction starts with its tracking discarded
         # the refresh in an Arabic session: the English requester's line is English, the Arabic one's Arabic
         self.panel.answers["/instances"] = [listed("en-demo"), listed("ar-demo")]
         with self.faked():
             self.env["sudoo.instance"].with_context(lang="ar_001")._sync_servers(self.server)
+        flush_tracking()
         ready_en = [m.body for m in made["en-demo"].message_ids if "Ready" in (m.body or "")]
         self.assertEqual(len(ready_en), 1)
         self.assertIn(LINK, ready_en[0])
@@ -319,27 +327,25 @@ class TestPanel38(TransactionCase):
         made["ar-demo"]._write_as_module({"status": "creating"})
         with self.faked():
             self.env["sudoo.instance"].with_context(lang="en_US")._sync_servers(self.server)
+        flush_tracking()
         ready_ar2 = [m.body for m in made["ar-demo"].message_ids if "\u062c\u0627\u0647\u0632\u0629" in (m.body or "")]
         self.assertEqual(len(ready_ar2), 2)
-        # a deletion the refresh sees is told in the requester's language too. Odoo keeps the change as
-        # mail.tracking.value rows (the body only renders them), so the stored values are checked.
+        # a deletion the refresh sees is told in the requester's language too: an Arabic session deleting the
+        # English requester's instance and an English session deleting the Arabic requester's one. Odoo 20 has no
+        # mail.tracking.value model: the tracked change is rendered into the tracking message's body, so the
+        # rendered line is checked. Each refresh is flushed on its own: one transaction renders a whole tracking
+        # batch in one language, so a deletion must be its own batch to prove its own language.
         self.panel.answers["/instances"] = [listed("ar-demo")]
         with self.faked():
             self.env["sudoo.instance"].with_context(lang="ar_001")._sync_servers(self.server)
+        flush_tracking()
+        self.assertEqual(made["en-demo"].status, "deleted")
+        tracking_en = [(m.body or "") for m in made["en-demo"].message_ids if m.message_type == "tracking"]
+        self.assertTrue(any("Deleted" in body for body in tracking_en))
         self.panel.answers["/instances"] = []
         with self.faked():
             self.env["sudoo.instance"].with_context(lang="en_US")._sync_servers(self.server)
-        self.env.flush_all()
-        flush = getattr(self.cr, "flush", None)
-        if flush is not None:
-            flush()  # Odoo 20 writes the tracking message and its values at the cursor flush
-        self.assertEqual(made["en-demo"].status, "deleted")
+        flush_tracking()
         self.assertEqual(made["ar-demo"].status, "deleted")
-        tracked_en = (
-            self.env["mail.tracking.value"].sudo().search([("mail_message_id", "in", made["en-demo"].message_ids.ids)])
-        )
-        self.assertTrue(any(t.new_value_char == "Deleted" for t in tracked_en))
-        tracked_ar = (
-            self.env["mail.tracking.value"].sudo().search([("mail_message_id", "in", made["ar-demo"].message_ids.ids)])
-        )
-        self.assertTrue(any(t.new_value_char == "\u0645\u062d\u0630\u0648\u0641\u0629" for t in tracked_ar))
+        tracking_ar = [(m.body or "") for m in made["ar-demo"].message_ids if m.message_type == "tracking"]
+        self.assertTrue(any("\u0645\u062d\u0630\u0648\u0641\u0629" in body for body in tracking_ar))
