@@ -2,6 +2,42 @@
 
 All notable changes to the Sudoo.sh apps for Odoo. Versions follow Odoo's scheme: `<Odoo series>.<major>.<minor>.<patch>`.
 
+## 1.2.0 (2026-12-03)
+
+For Odoo 20.0, 19.0, 18.0 and 17.0 (`<series>.1.2.0`). Works with Sudoo.sh panel 3.8 (checked against 3.8.6); older
+panels keep working. No new access rights and no data to migrate; new fields are filled by the next refresh.
+
+### Added
+
+- The instance shows its **stage** (production, staging, development), whether **automatic Odoo updates** are on
+  (read only, set on the panel), and, when the panel stopped it at the end of its lifetime, when that happened.
+- A line under the status explains the states that need it: waiting for room on the panel, paused (it wakes by itself
+  on the next visit), waking up, and stopped at the end of its lifetime. Group the list by **Stage**.
+- A creation or a start that the panel cannot run yet waits in the panel's queue. The instance stays in Creating with
+  that said in its chatter (it is no longer marked Deleted while it waits; after 24 hours without being listed it
+  counts as gone), and a waiting start is no longer shown as Working.
+
+### Changed (Sudoo.sh panel 3.8)
+
+- Production instances: **Pause**, **Delete**, **Give more time** and **Ask for more time** are hidden, and the closed-record
+  pause skips them. The panel asks for a confirmation that a connected app cannot give, so these are done in the panel.
+  Start, Restart and Back up work as before.
+- **Give more time**: the panel allows a connected app one extension, of at most 30 days, by default. A refusal is
+  shown as "More time was not given" with the panel's reason. Instances stopped at the end of their lifetime are not
+  offered more time.
+- The "Ready" message in the chatter waits one refresh for the instance's link, so it carries the address the panel
+  returns (a custom domain or a named tunnel address), and it is posted once even when the instance passes through
+  Starting first.
+- Instance passwords are protected in panel 3.8 (password and a fresh second factor to read). No screen, field or
+  e-mail of these apps reads or shows one, and the demo-link e-mail still holds the name and link only.
+- Manual (English) and the Arabic summary describe the above.
+
+### Notes
+
+- Checked against a local copy of the panel's code and its connected-app rules, with sample data and no live server.
+  The panel's documentation lists `GET /capacity-queue/<id>` for connected apps, but 3.8.6 refuses it for the
+  instances scope, so the apps do not call it.
+
 ## 1.1.0 (2026-11-28)
 
 For Odoo 20.0, 19.0, 18.0 and 17.0 (`<series>.1.1.0`). Works with Sudoo.sh panel 3.7.1; older panels keep working.
