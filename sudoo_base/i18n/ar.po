@@ -1444,3 +1444,67 @@ msgstr "لا شيء"
 #: model_terms:ir.ui.view,arch_db:sudoo_base.sudoo_preset_view_form
 msgid "sales-demo"
 msgstr "sales-demo"
+
+#. module: sudoo_base
+msgid "Waiting for room on the panel. It is created as soon as another instance stops."
+msgstr "اللوحة ممتلئة الآن. تُنشأ النسخة فور توقف نسخة أخرى."
+
+#. module: sudoo_base
+msgid "Paused to save resources. It wakes up by itself on the next visit to its link, or press Start."
+msgstr "متوقفة مؤقتاً لتوفير الموارد. تستيقظ وحدها عند أول زيارة لرابطها، أو اضغط «بدء»."
+
+#. module: sudoo_base
+msgid "Waking up. This takes a minute; the status updates by itself."
+msgstr "قيد الاستيقاظ. يستغرق ذلك دقيقة وتتحدّث الحالة وحدها."
+
+#. module: sudoo_base
+msgid "Stopped at the end of its lifetime. The panel deletes it a few days later."
+msgstr "أُوقفت عند انتهاء عمرها. تحذفها اللوحة بعد أيام قليلة."
+
+#. module: sudoo_base
+msgid "%s is a production instance. Pause it, delete it or change its lifetime in the panel."
+msgstr "%s نسخة إنتاج. أوقفها مؤقتاً أو احذفها أو غيّر عمرها من اللوحة."
+
+#. module: sudoo_base
+msgid "%s was stopped at the end of its lifetime; the panel gives no more time to it."
+msgstr "أُوقفت %s عند انتهاء عمرها، ولا تمنحها اللوحة وقتاً إضافياً."
+
+#. module: sudoo_base
+msgid "More time was not given. %s"
+msgstr "لم يُمنح وقت إضافي. %s"
+
+#. module: sudoo_base
+msgid "%(title)s requested by %(user)s. The panel has no room right now: it waits in line (position %(position)s)."
+msgstr "طلب %(user)s إجراء «%(title)s». اللوحة ممتلئة الآن، والطلب ينتظر دوره (الترتيب %(position)s)."
+
+#. module: sudoo_base
+msgid "Creation requested by %(user)s. The panel has no room right now: it is created when another instance stops (position %(position)s)."
+msgstr "طلب %(user)s إنشاء النسخة. اللوحة ممتلئة الآن، وتُنشأ عندما تتوقف نسخة أخرى (الترتيب %(position)s)."
+
+#. module: sudoo_base
+msgid "Stage"
+msgstr "المرحلة"
+
+#. module: sudoo_base
+msgid "Production"
+msgstr "إنتاج"
+
+#. module: sudoo_base
+msgid "Staging"
+msgstr "تجهيز"
+
+#. module: sudoo_base
+msgid "Development"
+msgstr "تطوير"
+
+#. module: sudoo_base
+msgid "Automatic Odoo updates"
+msgstr "تحديث أودو التلقائي"
+
+#. module: sudoo_base
+msgid "Status Note"
+msgstr "ملاحظة الحالة"
+
+#. module: sudoo_base
+msgid "Expired At"
+msgstr "انتهى عمرها في"
