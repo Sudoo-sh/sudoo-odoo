@@ -1446,65 +1446,96 @@ msgid "sales-demo"
 msgstr "sales-demo"
 
 #. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
 msgid "Waiting for room on the panel. It is created as soon as another instance stops."
 msgstr "اللوحة ممتلئة الآن. تُنشأ النسخة فور توقف نسخة أخرى."
 
 #. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
 msgid "Paused to save resources. It wakes up by itself on the next visit to its link, or press Start."
 msgstr "متوقفة مؤقتاً لتوفير الموارد. تستيقظ وحدها عند أول زيارة لرابطها، أو اضغط «بدء»."
 
 #. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
 msgid "Waking up. This takes a minute; the status updates by itself."
 msgstr "قيد الاستيقاظ. يستغرق ذلك دقيقة وتتحدّث الحالة وحدها."
 
 #. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
 msgid "Stopped at the end of its lifetime. The panel deletes it a few days later."
 msgstr "أُوقفت عند انتهاء عمرها. تحذفها اللوحة بعد أيام قليلة."
 
 #. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
 msgid "%s is a production instance. Pause it, delete it or change its lifetime in the panel."
 msgstr "%s نسخة إنتاج. أوقفها مؤقتاً أو احذفها أو غيّر عمرها من اللوحة."
 
 #. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
 msgid "%s was stopped at the end of its lifetime; the panel gives no more time to it."
 msgstr "أُوقفت %s عند انتهاء عمرها، ولا تمنحها اللوحة وقتاً إضافياً."
 
 #. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
 msgid "More time was not given. %s"
 msgstr "لم يُمنح وقت إضافي. %s"
 
 #. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
 msgid "%(title)s requested by %(user)s. The panel has no room right now: it waits in line (position %(position)s)."
 msgstr "طلب %(user)s إجراء «%(title)s». اللوحة ممتلئة الآن، والطلب ينتظر دوره (الترتيب %(position)s)."
 
 #. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/wizard/sudoo_instance_create.py:0
 msgid "Creation requested by %(user)s. The panel has no room right now: it is created when another instance stops (position %(position)s)."
 msgstr "طلب %(user)s إنشاء النسخة. اللوحة ممتلئة الآن، وتُنشأ عندما تتوقف نسخة أخرى (الترتيب %(position)s)."
 
 #. module: sudoo_base
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__stage
 msgid "Stage"
 msgstr "المرحلة"
 
 #. module: sudoo_base
+#: model:ir.model.fields.selection,name:sudoo_base.selection__sudoo_instance__stage__production
 msgid "Production"
 msgstr "إنتاج"
 
 #. module: sudoo_base
+#: model:ir.model.fields.selection,name:sudoo_base.selection__sudoo_instance__stage__staging
 msgid "Staging"
 msgstr "تجهيز"
 
 #. module: sudoo_base
+#: model:ir.model.fields.selection,name:sudoo_base.selection__sudoo_instance__stage__development
 msgid "Development"
 msgstr "تطوير"
 
 #. module: sudoo_base
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__auto_update
 msgid "Automatic Odoo updates"
 msgstr "تحديث أودو التلقائي"
 
 #. module: sudoo_base
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__status_note
 msgid "Status Note"
 msgstr "ملاحظة الحالة"
 
 #. module: sudoo_base
+#: model:ir.model.fields,field_description:sudoo_base.field_sudoo_instance__expired_at
 msgid "Expired At"
 msgstr "انتهى عمرها في"
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
+msgid "Sudoo.sh instance created"
+msgstr "أُنشئت نسخة Sudoo.sh"
