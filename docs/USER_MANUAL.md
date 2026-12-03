@@ -192,6 +192,8 @@ _Figure 5. An online instance as an administrator sees it, with Open, Restart, P
 
 While the panel works on a request the status shows **Working**, and the chatter records who asked for it (for example "Back up requested by Sara Seller"). The next refresh shows the result. If the instance was made for an opportunity, task or ticket, **Linked record** takes you back to it.
 
+Panel 3.8 notes. The form shows the instance's **Stage** and, for repository instances, whether **Automatic Odoo updates** are on (set on the panel, read only here). A line under the status explains **Paused** (it wakes up by itself on the next visit to its link), **Starting** (waking up), an instance **stopped at the end of its lifetime**, and a request that **waits for room** on the panel. **Production** instances have no Pause, Delete or More time buttons here: do those in the panel. Instance passwords are never shown in Odoo; open the instance in the panel (password and a second factor are needed there).
+
 A second click on a button while the panel works on the first one is harmless: the panel answers with the same job,
 and nothing is done or recorded twice. The same goes for **Create**.
 
@@ -259,6 +261,7 @@ With the Sudoo.sh Helpdesk Tests app, tickets get a **Test instance** button. It
 | Status | What it means |
 | :--- | :--- |
 | Creating | The panel is building the instance. The link appears when it is ready. |
+| Creating (waiting for room) | The panel is full and keeps the request in line. It is created when another instance stops; the chatter shows the position. |
 | Starting | Odoo is starting. |
 | Online | Running. **Open** takes you there. |
 | Working | The panel is carrying out a request: start, pause, restart, back up or delete. |
@@ -279,6 +282,8 @@ With the Sudoo.sh Helpdesk Tests app, tickets get a **Test instance** button. It
 | You already have … instances, the most one person may have | Delete one of yours (ask an administrator), or wait for one to reach its lifetime. |
 | Enter the GitHub repository's address | Use the full address, for example `https://github.com/acme/odoo-addons`. |
 | The panel refused this: … | The panel's own rule or limit stopped it; the message says which. |
+| More time was not given. … | The panel allows a connected app one extension of at most 30 days by default, and none for production or for an instance already stopped at the end of its lifetime. Ask the panel's administrator. |
+| … is a production instance. Pause it, delete it or change its lifetime in the panel. | These actions need a confirmation that only the panel asks for. |
 | The panel at … could not be reached | Check the **Panel address**; ask whoever runs the panel whether it is up. |
 | The panel at … answered with a redirect | The address is not the panel's own address; correct it, usually with https://. |
 | The panel address must start with https:// | Enter the address with https:// (http only for localhost). |

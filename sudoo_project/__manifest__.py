@@ -2,7 +2,7 @@
 {
     "name": "Sudoo.sh Project Tests",
     "summary": "Test instance button on Project tasks: a live Odoo of the task's branch for review (Sudoo.sh)",
-    "version": "18.0.1.1.0",
+    "version": "18.0.1.2.0",
     "category": "Services/Project",
     "author": "Sudoo.sh",
     "website": "https://sudoo.sh",

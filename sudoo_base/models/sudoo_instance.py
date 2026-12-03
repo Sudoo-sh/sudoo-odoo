@@ -27,8 +27,12 @@ STATUSES = [
     ("unknown", "Unknown"),
     ("deleted", "Deleted"),
 ]
+STAGES = [("production", "Production"), ("staging", "Staging"), ("development", "Development")]
 READY = ("online", "paused")  # a creation has finished once the instance reaches one of these
+READY_LINK_SYNCS = 1  # syncs a ready instance waits for its link before it is announced without one
 SYNC_PAGE = 500  # the most instances the panel lists in one answer
+# a creation waiting for capacity is not listed by the panel: kept this long before it counts as gone
+CAPACITY_WAIT_HOURS = 24
 SYNC_MAX_PAGES = 100  # 50,000 instances: a safety stop for a panel that keeps answering full pages
 
 
@@ -46,6 +50,11 @@ def _or(domains):
     if not domains:
         return [("id", "=", 0)]
     return ["|"] * (len(domains) - 1) + [term for domain in domains for term in domain]
+
+
+def _is_queued(answer):
+    """Whether the panel answered with a place in its capacity queue (kind and position) instead of a job."""
+    return answer.get("kind") in ("create", "start") and answer.get("position") is not None
 
 
 def _utc(text):
@@ -71,6 +80,23 @@ class SudooInstance(models.Model):
     url = fields.Char(string="Link", readonly=True)
     odoo_version = fields.Char(readonly=True)
     edition = fields.Selection([("community", "Community"), ("enterprise", "Enterprise")], readonly=True)
+    stage = fields.Selection(
+        STAGES,
+        readonly=True,
+        help="Set on the panel. Production instances are never paused, deleted or given more time from Odoo.",
+    )
+    auto_update = fields.Boolean(
+        string="Automatic Odoo updates",
+        readonly=True,
+        help="Whether the panel keeps this instance's code up to date by itself (set on the panel).",
+    )
+    expired_at = fields.Datetime(
+        readonly=True,
+        help="When the instance was stopped at the end of its lifetime; the panel deletes it a few days later.",
+    )
+    waiting_for_capacity = fields.Boolean(readonly=True, copy=False)  # the panel put the request in its queue
+    ready_wait = fields.Integer(readonly=True, copy=False)  # syncs since the creation ended without the "ready" notice
+    status_note = fields.Char(compute="_compute_status_note")
     source = fields.Selection([("repository", "Repository"), ("plain", "Plain Odoo")], readonly=True)
     repository = fields.Char(readonly=True)
     branch = fields.Char(readonly=True)
@@ -97,6 +123,36 @@ class SudooInstance(models.Model):
     _sql_constraints = [
         ("name_server_unique", "unique(server_id, name)", "An instance name is unique per panel."),
     ]
+
+    @api.depends("status", "expired_at", "waiting_for_capacity")
+    def _compute_status_note(self):
+        """One sentence under the status for the states that need explaining: waiting for room, paused (it wakes by
+        itself), waking up, and stopped at the end of its lifetime."""
+        for instance in self:
+            note = False
+            if instance.status == "creating" and instance.waiting_for_capacity:
+                note = _("Waiting for room on the panel. It is created as soon as another instance stops.")
+            elif instance.status == "paused":
+                note = _(
+                    "Paused to save resources. It wakes up by itself on the next visit to its link, or press Start."
+                )
+            elif instance.status == "starting":
+                note = _("Waking up. This takes a minute; the status updates by itself.")
+            elif instance.expired_at and instance.status != "deleted":
+                note = _("Stopped at the end of its lifetime. The panel deletes it a few days later.")
+            instance.status_note = note
+
+    def _refuse_production(self):
+        """Raise UserError for a production instance: pausing, deleting and changing the lifetime of production are
+        done in the panel (the panel asks for a confirmation a connected app cannot give)."""
+        for instance in self:
+            if instance.stage == "production":
+                raise UserError(
+                    _(
+                        "%s is a production instance. Pause it, delete it or change its lifetime in the panel.",
+                        instance.name,
+                    )
+                )
 
     # ------------------------------------------------------------------ who sees what
 
@@ -201,7 +257,7 @@ class SudooInstance(models.Model):
         does the work in the background; the next sync shows the result. The same action sent twice while the
         first one waits or runs (a double click) gets the same job back from the panel: that is not an error,
         and nothing is posted twice. Raises AccessError without read access and UserError when the panel refuses.
-        Returns True.
+        Returns True. A request that waits in the panel's capacity queue is told in the chatter, not run twice.
         """
         self.check_access("read")
         for instance in self:
@@ -211,7 +267,19 @@ class SudooInstance(models.Model):
                 body=body or {},
                 idempotency_key=secrets.token_urlsafe(18),
             )
-            job_id = (job or {}).get("id")
+            job = job or {}
+            if _is_queued(job):  # no job yet: the panel has no room, and the request waits in its line
+                instance.message_post(
+                    body=_(
+                        "%(title)s requested by %(user)s. The panel has no room right now: "
+                        "it waits in line (position %(position)s).",
+                        title=title,
+                        user=self.env.user.name,
+                        position=job["position"],
+                    )
+                )
+                continue
+            job_id = job.get("id")
             already = bool(job_id) and job_id == instance.last_job_id
             instance._write_as_module({"status": "busy", "last_job_id": job_id})
             if not already:
@@ -230,7 +298,9 @@ class SudooInstance(models.Model):
         return self._run("start", _("Start"))
 
     def action_pause(self):
-        """Button: pause the instance on the panel (see _run)."""
+        """Button: pause the instance on the panel (see _run). Not for production instances (the panel asks to
+        confirm that, which a connected app cannot)."""
+        self._refuse_production()
         return self._run("pause", _("Pause"))
 
     def action_restart(self):
@@ -259,12 +329,20 @@ class SudooInstance(models.Model):
         """
         self._check_team_lead()
         self.check_access("read")
+        self._refuse_production()
         for instance in self:
+            if instance.expired_at:
+                raise UserError(
+                    _("%s was stopped at the end of its lifetime; the panel gives no more time to it.", instance.name)
+                )
             server = instance.server_id
             days = instance.lifetime_days + (server.default_lifetime_days or 14)
             if server.max_lifetime_days:
                 days = min(days, server.max_lifetime_days)
-            data = instance.server_id._call("PATCH", instance._path(), body={"delete_after_days": days})
+            try:
+                data = server._call("PATCH", instance._path(), body={"delete_after_days": days})
+            except UserError as error:  # the panel limits how often and by how much a connected app may extend
+                raise UserError(_("More time was not given. %s", error)) from error
             instance._apply(data or {})
             asked_by = instance.more_time_requested_by
             instance._write_as_module({"more_time_requested_by": False})
@@ -364,6 +442,7 @@ class SudooInstance(models.Model):
         no longer lists it. Raises AccessError for non-administrators and UserError when the panel refuses.
         """
         self._check_manager()
+        self._refuse_production()
         for instance in self:
             instance.server_id._call("DELETE", instance._path(), body={"confirm": instance.name})
             instance._write_as_module({"status": "busy"})
@@ -396,13 +475,27 @@ class SudooInstance(models.Model):
             "repository": git.get("repository") or False,
             "branch": git.get("branch") or False,
             "lifetime_days": settings.get("delete_after_days") or 0,
+            "stage": data.get("stage") if data.get("stage") in dict(STAGES) else False,
+            "auto_update": bool(settings.get("auto_update")),
+            "expired_at": _utc(data.get("expired_at")),
+            "waiting_for_capacity": False,
             "panel_created_at": _utc(data.get("created_at")),
             "panel_created_by": data.get("created_by") or False,
         }
-        was_creating = self.status == "creating"
+        was_creating, waited = self.status == "creating", self.ready_wait
         self._write_as_module({key: value for key, value in values.items() if self[key] != value})
-        if was_creating and self.status in READY:
-            self._notify_ready()
+        if self.status == "creating" or not (was_creating or waited):
+            return
+        if self.status in READY:
+            if self.url or waited >= READY_LINK_SYNCS:
+                self._write_as_module({"ready_wait": 0})
+                self._notify_ready()
+            else:  # ready, but the panel has no link for it yet: told at the next sync, with the link by then
+                self._write_as_module({"ready_wait": waited + 1})
+        elif self.status == "deleted":
+            self._write_as_module({"ready_wait": 0})
+        elif not waited:  # left "creating" for starting or working: told when it is ready
+            self._write_as_module({"ready_wait": 1})
 
     def _notify_ready(self):
         """Tell the record the instance was made for (sudoo.instance.mixin) that it is ready."""
@@ -434,7 +527,10 @@ class SudooInstance(models.Model):
                     {"name": data["name"], "server_id": server.id, "user_id": False, "status": "unknown"}
                 )
                 instance._apply(data)
+            cutoff = fields.Datetime.now() - timedelta(hours=CAPACITY_WAIT_HOURS)
             for gone in known.values():
+                if gone.status == "creating" and gone.waiting_for_capacity and gone.create_date > cutoff:
+                    continue  # waiting in the panel's capacity queue: not listed until it starts
                 if gone.status != "deleted":
                     gone._write_as_module({"status": "deleted", "url": False})
 
@@ -481,7 +577,7 @@ class SudooInstance(models.Model):
         for instance in instances:
             days = instance.server_id.pause_after_closed_days
             record = instance._linked_record()
-            if record is None or not days:
+            if record is None or not days or instance.stage == "production":  # production is never paused from Odoo
                 continue
             closed = record._sudoo_is_closed()
             if not closed:
