@@ -2,6 +2,19 @@
 
 All notable changes to the Sudoo.sh apps for Odoo. Versions follow Odoo's scheme: `<Odoo series>.<major>.<minor>.<patch>`.
 
+## Unreleased
+
+### Documentation
+
+- New `docs/CONFIGURATION.md`: every setting of a panel and of a preset with its meaning, default, range, whether it
+  is live and who may change it, the system parameter `sudoo_base.busy_wait_max_seconds`, the two scheduled actions
+  and the three groups.
+- New `docs/PANEL_CALLS.md`: every call the apps make to a panel (method, path, who may trigger it, body, answer),
+  how a request is signed, and every error message.
+- New `docs/tools/check_docs.py`, run by pre-commit: it fails when a field, a call, a scheduled action, a group or an
+  error kind of the code is missing from those two files, or a default differs.
+- README: links to the two new files and to the full Arabic draft of the manual.
+
 ## 1.2.0 (2026-12-03)
 
 For Odoo 20.0, 19.0, 18.0 and 17.0 (`<series>.1.2.0`). Works with Sudoo.sh panel 3.8 (checked against 3.8.6); older

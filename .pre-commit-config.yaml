@@ -29,3 +29,11 @@ repos:
         # docstring coverage of the whole repository (settings in pyproject.toml, [tool.interrogate])
         args: ["--fail-under", "90", "."]
         pass_filenames: false
+  - repo: local
+    hooks:
+      - id: docs-check
+        name: configuration reference and panel calls match the code
+        entry: python3 docs/tools/check_docs.py
+        language: system
+        pass_filenames: false
+        files: ^(docs/(CONFIGURATION|PANEL_CALLS)\.md|docs/tools/check_docs\.py|sudoo_base/.*\.(py|xml))$

@@ -49,7 +49,7 @@ Install only what you need; each app installs the Instance Manager (`sudoo_base`
 Every record with instances shows an **Instances** smart button, and the link is posted in its chatter when the
 instance is ready. The interface is available in English and Arabic.
 
-**Documentation:** [User manual](docs/USER_MANUAL.md) ([Arabic summary of 1.1](docs/USER_MANUAL_AR.md)) · [Developer guide](docs/DEVELOPER_GUIDE.md) · PDFs in
+**Documentation:** [User manual](docs/USER_MANUAL.md) ([Arabic summary of 1.1](docs/USER_MANUAL_AR.md), [full Arabic draft](docs/USER_MANUAL_AR_FULL.md)) · [Developer guide](docs/DEVELOPER_GUIDE.md) · [Configuration reference](docs/CONFIGURATION.md) · [Panel calls](docs/PANEL_CALLS.md) · PDFs in
 [docs/](docs) (user manual in English and Arabic, technical overview, completeness checklist).
 
 ## Installing
@@ -164,7 +164,8 @@ long as it does not copy code from these modules.
 | `sudoo_base/tests/` | Tests, run by Odoo with `--test-enable`; the panel is faked, no network is used |
 | `sudoo_crm/`, `sudoo_helpdesk/`, `sudoo_project/` | One small app each: a model that inherits the mixin, and its buttons in `views/views.xml` |
 | `*/i18n/`, `*/static/description/` | Translations (Arabic); the Odoo Apps store page and images |
-| `docs/` | User manual, developer guide and their PDFs |
+| `docs/` | User manual, developer guide, configuration reference, panel calls and the PDFs |
+| `docs/tools/` | `make_pdfs.py` (the PDFs) and `check_docs.py` (fails when the configuration reference or the panel calls miss something the code has; it runs on every commit) |
 
 Each Python file starts with a docstring that says what it holds; read those for the details.
 
