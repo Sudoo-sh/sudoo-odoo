@@ -146,8 +146,8 @@ name), and change instance records through the module, the way `sudoo.instance` 
 your own checks. Users only have read access to instances.
 
 `with_meta=True` returns `(data, meta)`, for lists read page by page (`meta.total`). When the panel is busy (503 with
-`Retry-After`, panel 3.7 and later), `_call` waits what the panel asks (at most 10 seconds, the system parameter
-`sudoo_base.busy_wait_max_seconds`) and sends the request again, at most twice, but only for `GET` and for changes
+`Retry-After`, panel 3.7 and later), `_call` waits what the panel asks (at most 10 seconds by default; the system parameter
+`sudoo_base.busy_wait_max_seconds` sets it from 0 to 30) and sends the request again, at most twice, but only for `GET` and for changes
 that carry an `idempotency_key` (16 to 64 of `A-Za-z0-9_-`, new for each click). Give a key only to changes the panel
 answers safely when sent twice: `POST /instances` and instance actions, which the panel answers with the job already
 running. Otherwise the user gets "The panel is busy. Try again in a few seconds." (`PanelError.kind == "busy"`).

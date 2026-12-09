@@ -1,17 +1,17 @@
 # Module Completeness Checklist: Sudoo.sh for Odoo
 
-_Sudoo.sh for Odoo · 4 modules (sudoo_base, sudoo_crm, sudoo_project, sudoo_helpdesk) · Odoo 20.0 · branch 20.0 at commit 176d13e · checked 16 November 2026_
+_Sudoo.sh for Odoo · 4 modules (sudoo_base, sudoo_crm, sudoo_project, sudoo_helpdesk) · Odoo 20.0 · branch 20.0 · filled in for 1.0.0 at commit 176d13e on 16 November 2026; the facts about the code were corrected for 1.2.0 (commit 089c176, December 2026), but the test runs below were not repeated for that commit_
 
 This is the Module Completeness Checklist ("The Anatomy of a Complete Odoo Module", 20 areas) filled in for the Sudoo.sh apps for Odoo 20.0. Every item is marked **Included**, **Not applicable** or **Deferred**, and every deferred item says why. Items that need a running Odoo were run: a fresh install with the tests, an upgrade, an uninstall and reinstall, and the Arabic interface. The apps are also published for Odoo 17.0, 18.0 and 19.0 (branches of the same name); this documentation describes 20.0. Two things were **not** run and are said so wherever they matter: the Helpdesk app (it needs Odoo Enterprise) and a live Sudoo.sh panel (the tests use a patched panel client, the screenshots a stand-in panel with sample data).
 
 > **1.1.0 (28 November 2026):** this checklist was filled in for 1.0.0 and is not redone item by item. What 1.1.0
 > adds is covered by tests on the official Odoo 20.0 image, in an English and an Arabic (ar_001) database: 27 tests
-> (sudoo_base 19, sudoo_crm 6, sudoo_project 2) (the 20.0 test runner reports 29), 0 failed, 0 errors, including who sees which instance (own,
+> (sudoo_base 19, sudoo_crm 6, sudoo_project 2; the code at 1.2.0 has 43 test methods: sudoo_base 35, sudoo_crm 6, sudoo_project 2, and they were not run again for this pass) (the 20.0 test runner reports 29), 0 failed, 0 errors, including who sees which instance (own,
 > linked record, team lead, other user), presets, a creation and an action sent twice, a busy panel, paged sync,
 > the demo link and the pause of closed records. Translations: every new term is in ar.po. Helpdesk is still not run
 > (Odoo Enterprise), and no live panel was used.
 
-**105 items:** 88 included · 13 not applicable · 4 deferred with a reason.
+**105 items:** 89 included · 13 not applicable · 3 deferred with a reason.
 
 ## Summary
 
@@ -20,7 +20,7 @@ This is the Module Completeness Checklist ("The Anatomy of a Complete Odoo Modul
 | **Automated tests** | Official Odoo images, fresh database with sudoo_base, sudoo_crm and sudoo_project, once in English and once in a database created in Arabic (ar_001), 16 Nov 2026: 20.0: 12 tests; 19.0, 18.0 and 17.0: 10 tests each; 0 failed, 0 errors every time (the test runner's totals). sudoo_crm and sudoo_project have no tests of their own. |
 | **Code style** | pre-commit with black, ruff and XML/YAML checks (pyproject.toml, .pre-commit-config.yaml); a CI job on GitHub runs it next to the install-and-test job. |
 | **Install / upgrade / uninstall** | 20.0: fresh install clean; upgrade (-u) of an installed database clean, and a changed sync interval kept; uninstall of the three apps left no sudoo table, model or column, and the reinstall was clean. |
-| **Arabic** | ar.po for all four modules, 193 terms, all translated (none fuzzy); loaded into Odoo 20.0, the instance list checked right to left and two panel connection errors shown in Arabic; tests pass in an Arabic database on every branch. |
+| **Arabic** | ar.po for all four modules (none fuzzy in the code now; the 193-term count was for 1.0.0); loaded into Odoo 20.0, the instance list checked right to left and two panel connection errors shown in Arabic; tests pass in an Arabic database on every branch. |
 | **Closed on 16 Nov 2026** | Done since the previous version: the smart button icon on Odoo 20, translatable panel errors, a sync schedule kept through upgrades (areas 4, 6, 8), the other version branches verified (area 20) and code style checked in CI (area 19). |
 | **Not verified** | sudoo_helpdesk on an Enterprise database; any call against a real Sudoo.sh panel. |
 
@@ -28,7 +28,6 @@ This is the Module Completeness Checklist ("The Anatomy of a Complete Odoo Modul
 
 | Area | Item | Reason |
 | :--- | :--- | :--- |
-| Tests (non-negotiable) | Tests for the app modules | sudoo_crm and sudoo_project have no own tests (defaults and buttons only); the mixin is covered in sudoo_base. Add a test per app. |
 | Tests (non-negotiable) | Tested against a live panel | Not done yet; needs a test panel with an API token. |
 | Tests (non-negotiable) | Helpdesk tested | Needs an Enterprise database; not available here. |
 | Data and architecture | Scale | The sync reads up to 500 instances per panel each minute; not measured on a large panel yet. |
@@ -40,7 +39,7 @@ This is the Module Completeness Checklist ("The Anatomy of a Complete Odoo Modul
 | name: human-readable English, no version or client name | Included | Sudoo.sh Instance Manager, CRM Demos, Project Tests, Helpdesk Tests. |
 | summary: one line | Included | One line in every manifest. |
 | description (or static/description/index.html) | Included | index.html for all four apps (store page with tabs). |
-| version 20.0.x.y.z | Included | 20.0.1.0.0 in all four. |
+| version 20.0.x.y.z | Included | 20.0.1.2.0 in all four. |
 | category: an existing one | Included | Productivity (base), Sales/CRM, Services/Project, Services/Helpdesk. |
 | author / maintainer | Included | Sudoo.sh, with support address. |
 | website resolvable and correct | Included | https://sudoo.sh. |
@@ -71,9 +70,9 @@ This is the Module Completeness Checklist ("The Anatomy of a Complete Odoo Modul
 
 | Item | Status | Where / why |
 | :--- | :--- | :--- |
-| Models named after the business object | Included | sudoo.server, sudoo.server.version, sudoo.instance, sudoo.instance.create, sudoo.instance.mixin. |
-| _description on every model | Included | All five. |
-| _order where it matters | Included | Panels by sequence, versions by name, instances newest first. |
+| Models named after the business object | Included | sudoo.server, sudoo.server.version, sudoo.preset, sudoo.instance, sudoo.instance.create, sudoo.instance.mixin. |
+| _description on every model | Included | All six. |
+| _order where it matters | Included | Panels and presets by sequence and name, versions by panel and name (descending), instances newest first. |
 | _inherit chosen deliberately | Included | The apps extend crm.lead, project.task, helpdesk.ticket with the mixin; no _inherits. |
 | Explicit labels and help on non-obvious fields | Included | Lifetimes, limits, token, secret, wizard fields carry help. |
 | required / readonly / copy / tracking set consciously | Included | Instance fields read-only, token/secret copy=False, name and status tracked. |
@@ -86,8 +85,8 @@ This is the Module Completeness Checklist ("The Anatomy of a Complete Odoo Modul
 
 | Item | Status | Where / why |
 | :--- | :--- | :--- |
-| Stable external ids | Included | group_sudoo_user, group_sudoo_manager, ir_cron_sudoo_sync, actions and menus. |
-| Crons with realistic intervals | Included | "Sudoo.sh: read instances from the panels" every minute. |
+| Stable external ids | Included | group_sudoo_user, group_sudoo_team_lead, group_sudoo_manager, ir_cron_sudoo_sync, ir_cron_sudoo_record_lifecycle, actions and menus. |
+| Crons with realistic intervals | Included | "Sudoo.sh: read instances from the panels" every minute, and "Sudoo.sh: pause the instances of closed records" every hour. |
 | noupdate on client-modifiable records | Included | data/ir_cron.xml is noupdate (595752f): an interval changed to 5 minutes was kept through -u on 16 Nov 2026. |
 | Sequences, mail templates, stages | Not applicable | Not needed. |
 
@@ -103,7 +102,7 @@ This is the Module Completeness Checklist ("The Anatomy of a Complete Odoo Modul
 | Item | Status | Where / why |
 | :--- | :--- | :--- |
 | List, form and search for user-facing models | Included | Instances (list, form, search) and panels (list, form). |
-| Search with filters and group-bys | Included | Mine, Not deleted (default), group by Status and Odoo version. |
+| Search with filters and group-bys | Included | Mine, Not deleted (default), More time asked, group by Status, Stage and Odoo version. |
 | Statusbar, smart buttons | Included | Instance status bar; Instances smart buttons on panel, opportunity, task, ticket; Linked record. |
 | Conditional invisible | Included | Buttons follow the status; wizard fields follow what the panel allows. |
 | Empty-state messages and actions with help | Included | Instances action has an empty-state help. |
@@ -115,14 +114,14 @@ This is the Module Completeness Checklist ("The Anatomy of a Complete Odoo Modul
 
 | Item | Status | Where / why |
 | :--- | :--- | :--- |
-| Groups with a privilege | Included | User and Administrator under the privilege Sudoo.sh. |
-| ACL for every model, transient included | Included | security/ir.access.csv: 7 lines, wizard included. |
-| Record rules, multi-company | Included | Company rules on panels, versions and instances. |
+| Groups with a privilege | Included | User, Team lead and Administrator under the privilege Sudoo.sh. |
+| ACL for every model, transient included | Included | security/ir.access.csv: 10 access lines (wizard included) and 4 company rules. |
+| Record rules, multi-company | Included | Company rules on panels, versions, presets and instances. |
 | Field-level groups for sensitive fields | Included | Token and signing secret: administrators only. |
 | Least-privilege credentials | Included | Setup asks for an Instances-scope panel token; panels without that scope only offer write (acts as panel Administrator), which the manual says plainly. |
 | Menus tied to groups | Included | App menu for Users; Configuration for Administrators. |
 | sudo() sparing, each use justified | Included | Signing, the module's own writes after checks, the sync; each commented. |
-| Server-side checks, not only the form | Included | _check_policy on Create; Administrator check on extend and delete. |
+| Server-side checks, not only the form | Included | _check_policy on Create; team lead check on restart, back up, give and refuse more time; Administrator check on delete. |
 | Tested as a restricted user | Included | test_access: user cannot write instances, delete, or read the token; outsider sees nothing. |
 
 ## 8. Translation
@@ -130,7 +129,7 @@ This is the Module Completeness Checklist ("The Anatomy of a Complete Odoo Modul
 | Item | Status | Where / why |
 | :--- | :--- | :--- |
 | .pot generated and committed | Included | One .pot per module. |
-| .po per target language, 100 % | Included | ar.po in all four, 193 terms, all translated. |
+| .po per target language, 100 % | Included | ar.po in all four: 252, 14, 15 and 10 terms (291 in all) in sudoo_base, sudoo_crm, sudoo_project and sudoo_helpdesk. |
 | Every user-facing string wrapped | Included | Panel connection errors go through sudoo.server._panel_message and are in ar.po (595752f); checked in Arabic on Odoo 20.0, 16 Nov 2026. |
 | Verified in the running interface | Included | Arabic loaded into Odoo 20.0, instance list checked. |
 
@@ -172,12 +171,12 @@ This is the Module Completeness Checklist ("The Anatomy of a Complete Odoo Modul
 
 | Item | Status | Where / why |
 | :--- | :--- | :--- |
-| Tests under tests/, discovered by convention | Included | sudoo_base/tests: test_access.py, test_panel_client.py. |
+| Tests under tests/, discovered by convention | Included | sudoo_base/tests: test_access.py, test_panel_38.py, test_panel_client.py; sudoo_crm and sudoo_project have a tests folder each. |
 | Tagged for the right phase | Included | post_install, -at_install. |
 | Core rules covered | Included | Signature, policy, per-person limit, refusals, redirect and size limits, ready notification. |
 | Security covered as a restricted user | Included | test_users_only_read_instances_and_secrets_stay_hidden. |
 | No network in tests | Included | PanelClient.request is patched. |
-| Tests for the app modules | Deferred | sudoo_crm and sudoo_project have no own tests (defaults and buttons only); the mixin is covered in sudoo_base. Add a test per app. |
+| Tests for the app modules | Included | sudoo_crm/tests/test_crm_instances.py (6 tests) and sudoo_project/tests/test_project_instances.py (2 tests). sudoo_helpdesk has none (see below). |
 | Tested against a live panel | Deferred | Not done yet; needs a test panel with an API token. |
 | Helpdesk tested | Deferred | Needs an Enterprise database; not available here. |
 
@@ -200,7 +199,7 @@ This is the Module Completeness Checklist ("The Anatomy of a Complete Odoo Modul
 | Screenshots | Included | 7 screenshots of the real screens (sample data) in static/description/screenshots. |
 | User guide in every delivery language | Included | User Manual in English and Arabic (PDF), USER_MANUAL.md. |
 | Developer documentation | Included | DEVELOPER_GUIDE.md and the Technical Overview. |
-| CHANGELOG.md | Included | Present (1.0.0). |
+| CHANGELOG.md | Included | Present, up to 1.2.0. |
 
 ## 17. Licensing and legal
 
