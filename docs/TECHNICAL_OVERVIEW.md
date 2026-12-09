@@ -12,7 +12,7 @@ One module owns everything that talks to the panel; the three app modules only a
 
 | Module | What it does | Builds on |
 | :--- | :--- | :--- |
-| sudoo_base | Panels and their rules (`sudoo.server`, `sudoo.server.version`), presets, instances (`sudoo.instance`, with chatter), the New instance wizard (`sudoo.instance.create`), the mixin, the panel client, the one-minute scheduled sync. | base, mail |
+| sudoo_base | Panels and their rules (`sudoo.server`, `sudoo.server.version`), presets, instances (`sudoo.instance`, with chatter), the New instance wizard (`sudoo.instance.create`), the mixin, the panel client, the scheduled actions (a sync every minute, and an hourly pause of the instances of closed records). | base, mail |
 | sudoo_crm | Create demo, Send demo link and the Instances smart button on opportunities. | sudoo_base, crm |
 | sudoo_project | Test instance and the smart button on tasks (repository source preset). | sudoo_base, project |
 | sudoo_helpdesk | Test instance and the smart button on tickets. | sudoo_base, helpdesk (Enterprise) |
