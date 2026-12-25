@@ -176,9 +176,16 @@ class SudooServer(models.Model):
             for version, enterprise in offered.items():
                 lines.create({"server_id": server.id, "name": version, "enterprise_available": enterprise})
 
+    def _check_manager(self):
+        """Raise AccessError unless the user may change these panel records: Sudoo.sh administrators, for the panels
+        of their companies."""
+        self.check_access("write")
+
     def action_test_connection(self):
-        """Button: read the panel's Odoo versions and show them in a notification. Raises UserError on failure."""
+        """Button (administrators): read the panel's Odoo versions and show them in a notification. Raises
+        AccessError or UserError."""
         self.ensure_one()
+        self._check_manager()
         self._refresh_versions()
         names = ", ".join(self.version_ids.mapped("name")) or _("none")
         return {
@@ -188,7 +195,8 @@ class SudooServer(models.Model):
         }
 
     def action_sync(self):
-        """Button: refresh the offered versions and sync the instance list now."""
+        """Button (administrators): refresh the offered versions and sync the instance list now."""
+        self._check_manager()
         self._refresh_versions()
         self.env["sudoo.instance"]._sync_servers(self)
         return True

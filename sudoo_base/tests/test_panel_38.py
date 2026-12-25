@@ -356,3 +356,92 @@ class TestPanel38(TransactionCase):
             line = line_en if name.endswith("-en") else "حُذفت هذه النسخة على لوحة التحكم."
             bodies = [(m.body or "") for m in instance.message_ids]
             self.assertTrue(any(line in body for body in bodies), name)
+
+    # ------------------------------------------------------------------ one record for one instance
+
+    def earlier(self, name="sales-demo", **values):
+        """The record of an instance of another person, with a line of its own in the chatter."""
+        count = self.env["res.users"].search_count([("login", "like", "earlier38")])
+        other = new_test_user(self.env, login=f"earlier38-{count}", groups="sudoo_base.group_sudoo_user", lang="en_US")
+        self.instance.write({"name": name, "user_id": other.id, "request_hash": "earlier", **values})
+        self.instance.message_post(body="About the earlier customer")
+        return self.instance
+
+    def test_a_name_used_again_starts_a_new_record(self):
+        """The person who creates an instance under a name used before does not get the earlier one's record."""
+        self.create_again_after("deleted")
+
+    def test_a_name_used_again_before_the_refresh_starts_a_new_record(self):
+        """The same when the earlier instance was deleted on the panel since the last refresh."""
+        self.create_again_after("online")
+
+    def create_again_after(self, status):
+        """Create an instance under the name of an earlier one whose record has `status`, and check both records."""
+        old = self.earlier(status=status)
+        owner = old.user_id
+        with self.faked():
+            opened = self.create_wizard().action_create()
+        new = self.env["sudoo.instance"].browse(opened["res_id"])
+        self.assertNotEqual(new, old)
+        self.assertEqual((new.name, new.user_id), ("sales-demo", self.user))
+        self.assertFalse([m for m in new.message_ids if "earlier customer" in (m.body or "")])
+        self.assertEqual((old.user_id, old.status), (owner, "deleted"))
+        self.assertNotEqual(old.name, "sales-demo")
+        self.assertFalse(self.env["sudoo.instance"].with_user(self.user).search([("id", "=", old.id)]))
+
+    def test_an_instance_the_refresh_saw_first_is_taken_over(self):
+        """A refresh that ran while the panel was asked has made the record already: the creation uses that one."""
+        self.instance.write({"user_id": False, "status": "starting"})
+        with self.faked():
+            opened = self.create_wizard().action_create()
+        self.assertEqual(opened["res_id"], self.instance.id)
+        self.assertEqual(self.instance.user_id, self.user)
+
+    def test_refresh_tells_a_new_instance_from_an_earlier_one(self):
+        """The same name with another creation time on the panel is another instance, with a record of its own."""
+        old = self.earlier()
+        self.sync(listed())
+        self.assertEqual(old.status, "online")
+        self.sync(listed(created_at="2026-12-05T10:00:00Z"))
+        new = self.env["sudoo.instance"].search([("server_id", "=", self.server.id), ("name", "=", "sales-demo")])
+        self.assertEqual(len(new), 1)
+        self.assertNotEqual(new, old)
+        self.assertFalse(new.user_id)
+        self.assertEqual(old.status, "deleted")
+
+    def test_an_instance_listed_again_keeps_its_record(self):
+        """An instance missing from one answer of the panel is the same one when it is listed again."""
+        old = self.earlier()
+        self.sync(listed())
+        self.sync()
+        self.assertEqual(old.status, "deleted")
+        self.sync(listed())
+        self.assertEqual((old.name, old.status), ("sales-demo", "online"))
+
+    def test_actions_on_a_deleted_instance_are_not_sent(self):
+        """A deleted instance's record never reaches an instance that has its name now."""
+        self.instance.status = "deleted"
+        with self.faked(), self.assertRaisesRegex(UserError, "was deleted"):
+            self.instance.action_start()
+        self.assertFalse(self.panel.calls)
+
+    def test_a_place_in_line_without_a_name_changes_no_record(self):
+        """The name typed in the window may be another instance's: only the name in the panel's answer counts."""
+        old = self.earlier(name="theirs")
+        owner = old.user_id
+        for answer in ({"instance": None}, {"instance": "Not a name"}, {}):
+            self.panel.answers["POST /instances"] = {"id": "q3", "kind": "create", "position": 1, **answer}
+            wizard = self.create_wizard()
+            wizard.instance_name = "theirs"
+            with self.subTest(answer=answer), self.faked(), self.assertRaisesRegex(UserError, "did not say which"):
+                wizard.action_create()
+        self.assertEqual((old.user_id, old.status), (owner, "online"))
+
+    def test_an_answer_for_another_instance_is_refused(self):
+        """A start answered with another instance's job or place in line changes nothing here."""
+        self.instance.status = "paused"
+        for answer in ({"kind": "start", "position": 1}, {}):
+            self.panel.answers["POST /instances/sales-demo/actions/start"] = {"id": "x", "instance": "other", **answer}
+            with self.subTest(answer=answer), self.faked(), self.assertRaisesRegex(UserError, "another instance"):
+                self.instance.action_start()
+        self.assertEqual((self.instance.status, self.instance.last_job_id), ("paused", False))
