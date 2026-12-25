@@ -33,6 +33,7 @@ READY_LINK_SYNCS = 1  # syncs a ready instance waits for its link before it is a
 SYNC_PAGE = 500  # the most instances the panel lists in one answer
 # a creation waiting for capacity is not listed by the panel: kept this long before it counts as gone
 CAPACITY_WAIT_HOURS = 24
+NEW_RECORD_MINUTES = 5  # a record the sync made this recently may be of the instance that is being created
 SYNC_MAX_PAGES = 100  # 50,000 instances: a safety stop for a panel that keeps answering full pages
 
 
@@ -52,9 +53,10 @@ def _or(domains):
     return ["|"] * (len(domains) - 1) + [term for domain in domains for term in domain]
 
 
-def _is_queued(answer):
-    """Whether the panel answered with a place in its capacity queue (kind and position) instead of a job."""
-    return answer.get("kind") in ("create", "start") and answer.get("position") is not None
+def _is_queued(answer, kind):
+    """Whether the panel answered with a place in its capacity queue (position) for a `kind` of request, "create" or
+    "start", instead of a job."""
+    return answer.get("kind") == kind and answer.get("position") is not None
 
 
 def _utc(text):
@@ -243,9 +245,12 @@ class SudooInstance(models.Model):
     def _path(self):
         """The instance's API path (/instances/<name>).
 
-        Raises UserError, in the user's language, when the stored name is not a valid instance name.
+        Raises UserError, in the user's language, when the instance was deleted (its name may be another one's now)
+        or the stored name is not a valid instance name.
         """
         self.ensure_one()
+        if self.status == "deleted":
+            raise UserError(_("%s was deleted on the panel.", self.name))
         try:
             return instance_path(self.name)
         except PanelError as error:
@@ -295,7 +300,9 @@ class SudooInstance(models.Model):
                 idempotency_key=secrets.token_urlsafe(18),
             )
             job = job or {}
-            if _is_queued(job):  # no job yet: the panel has no room, and the request waits in its line
+            if (job.get("instance") or chatter.name) != chatter.name:
+                raise UserError(_("The panel answered for another instance. Try again in a minute."))
+            if _is_queued(job, action):  # no job yet: the panel has no room, and the request waits in its line
                 chatter.message_post(
                     body=chatter._chatter_text(
                         "%(title)s requested by %(user)s. The panel has no room right now: "
@@ -356,7 +363,8 @@ class SudooInstance(models.Model):
 
     def action_extend(self):
         """Button (team leads and administrators): keep the instance one default lifetime longer, up to the
-        panel record's longest lifetime. Also approves a request for more time. Raises AccessError or UserError.
+        panel record's longest lifetime. Also approves a request for more time. An instance without a lifetime, or
+        with the longest one already, stays as it is. Raises AccessError or UserError.
         """
         self._check_team_lead()
         self.check_access_rights("read")
@@ -367,7 +375,17 @@ class SudooInstance(models.Model):
                 raise UserError(
                     _("%s was stopped at the end of its lifetime; the panel gives no more time to it.", instance.name)
                 )
+            if not instance.lifetime_days:
+                raise UserError(_("%s is kept until it is deleted; it needs no more time.", instance.name))
             server = instance.server_id
+            if server.max_lifetime_days and instance.lifetime_days >= server.max_lifetime_days:
+                raise UserError(
+                    _(
+                        "%(name)s already has the longest lifetime your administrator allows (%(days)s days).",
+                        name=instance.name,
+                        days=server.max_lifetime_days,
+                    )
+                )
             days = instance.lifetime_days + (server.default_lifetime_days or 14)
             if server.max_lifetime_days:
                 days = min(days, server.max_lifetime_days)
@@ -542,6 +560,47 @@ class SudooInstance(models.Model):
         elif not waited:  # left "creating" for starting or working: told when it is ready
             self._write_as_module({"ready_wait": 1})
 
+    def _is_same_instance(self, data):
+        """Whether the instance the panel lists under this record's name is the one the record was made for, and not
+        a later one with the same name: the panel's creation time tells. A creation that waits for room starts when
+        there is some; any other one is created on the panel within CAPACITY_WAIT_HOURS of its record."""
+        self.ensure_one()
+        created = _utc(data.get("created_at"))
+        if not created or (self.waiting_for_capacity and not self.panel_created_at):
+            return True
+        if self.panel_created_at:
+            return abs(created - self.panel_created_at) <= timedelta(seconds=1)
+        return created - (self.create_date or created) <= timedelta(hours=CAPACITY_WAIT_HOURS)
+
+    def _is_new_from_sync(self):
+        """Whether the sync made this record a moment ago, for an instance nobody in Odoo asked for so far."""
+        self.ensure_one()
+        recent = fields.Datetime.now() - timedelta(minutes=NEW_RECORD_MINUTES)
+        return (
+            self.status != "deleted"
+            and not (self.user_id or self.res_model or self.last_job_id)
+            and self.create_date >= recent
+        )
+
+    def _mark_deleted(self):
+        """Record that the panel has these instances no more, and say so in their chatter."""
+        for instance in self:
+            chatter = instance._for_chatter()
+            chatter._write_as_module({"status": "deleted", "url": False})
+            chatter.message_post(body=chatter._chatter_text("This instance was deleted on the panel."))
+
+    def _release_name(self):
+        """Give the name of instances that are gone back, for a new record: a later instance with the same name has
+        nothing to do with the people, the record and the chatter of the earlier one. The earlier record keeps them,
+        with its own number after the name."""
+        for instance in self:
+            if instance.status != "deleted":
+                instance._mark_deleted()
+            instance._for_chatter()._write_as_module(
+                {"name": f"{instance.name} #{instance.id}", "more_time_requested_by": False}
+            )
+        self.flush_recordset(["name"])  # the unique name is free before the new record is created
+
     def _notify_ready(self):
         """Tell the record the instance was made for (sudoo.instance.mixin) that it is ready."""
         self.ensure_one()
@@ -557,7 +616,8 @@ class SudooInstance(models.Model):
         """Bring the instance records of `servers` in step with what each panel lists.
 
         Creates records for instances made outside Odoo, updates known ones (see _apply) and marks the ones
-        the panel no longer lists as deleted. Every page of the list is read (500 instances per page). Entries
+        the panel no longer lists as deleted. A later instance with the name of an earlier one gets its own record
+        (see _is_same_instance). Every page of the list is read (500 instances per page). Entries
         whose name is not a valid instance name are skipped. Raises UserError when a panel cannot be read.
         """
         for server in servers:
@@ -572,7 +632,11 @@ class SudooInstance(models.Model):
             for data in listed:
                 if not isinstance(data, dict) or not INSTANCE_NAME_RE.match(str(data.get("name") or "")):
                     continue  # never store what is not an instance of the panel
-                instance = known.pop(data["name"], None) or creator.create(
+                instance = known.pop(data["name"], None)
+                if instance and not instance._is_same_instance(data):
+                    instance._release_name()
+                    instance = None
+                instance = instance or creator.create(
                     {"name": data["name"], "server_id": server.id, "user_id": False, "status": "unknown"}
                 )
                 instance._apply(data)
@@ -581,9 +645,7 @@ class SudooInstance(models.Model):
                 if gone.status == "creating" and gone.waiting_for_capacity and gone.create_date > cutoff:
                     continue  # waiting in the panel's capacity queue: not listed until it starts
                 if gone.status != "deleted":
-                    chatter = gone._for_chatter()
-                    chatter._write_as_module({"status": "deleted", "url": False})
-                    chatter.message_post(body=chatter._chatter_text("This instance was deleted on the panel."))
+                    gone._mark_deleted()
 
     @api.model
     def _list_all(self, server):
