@@ -16,6 +16,7 @@ from odoo.exceptions import AccessError, UserError
 
 from ..models.sudoo_instance import _is_queued
 from ..models.sudoo_preset import MODULE_NAME_RE
+from ..services.panel_client import INSTANCE_NAME_RE
 
 PANEL_NAME_RE = re.compile(r"[^A-Za-z0-9 ._-]+")  # what the panel accepts in a name
 
@@ -300,8 +301,9 @@ class SudooInstanceCreate(models.TransientModel):
         The record is created with sudo() for the user who asked (users only read instances), in the
         creating status; the sync fills in the link later. The same creation sent twice (a double click, a retry)
         gets the first one's job back from the panel: the record made for it is opened again, without an error
-        and without a second record. Raises AccessError or UserError when a rule is broken, and UserError when
-        the panel refuses.
+        and without a second record. The record of an earlier instance with the same name stays with the person who
+        asked for it. Raises AccessError or UserError when a rule is broken, and UserError when the panel refuses or
+        does not name the instance.
         """
         self.ensure_one()
         self._apply_preset()
@@ -325,8 +327,12 @@ class SudooInstanceCreate(models.TransientModel):
             return self._open(same)  # sent twice while the first one is being created: that one, as the panel does
         self._check_policy()
         job = self.server_id._call("POST", "/instances", body=body, idempotency_key=secrets.token_urlsafe(18)) or {}
-        name = job.get("instance") or self.instance_name or _("new instance")
-        queued = _is_queued(job)  # no job yet: the panel has no room and keeps the request in its line
+        name = str(job.get("instance") or "")
+        if not INSTANCE_NAME_RE.match(name):  # the name that was asked for may be another instance's
+            raise UserError(
+                _("The panel did not say which instance it creates. Ask your administrator before you try again.")
+            )
+        queued = _is_queued(job, "create")  # no job yet: the panel has no room and keeps the request in its line
         values = {
             "user_id": self.env.user.id,
             "status": "creating",
@@ -353,7 +359,10 @@ class SudooInstanceCreate(models.TransientModel):
             return self._open(instance)  # sent twice: the panel answered with the creation already started
         try:
             with self.env.cr.savepoint():
-                if instance:  # a name used before (deleted since), or listed by the sync a moment ago
+                if instance and not instance._is_new_from_sync():  # a name used before: that instance is gone
+                    instance._release_name()
+                    instance = instances.browse()
+                if instance:  # listed by the sync a moment ago
                     instance.write(values)
                 else:
                     instance = instances.create(dict(values, name=name, server_id=self.server_id.id))

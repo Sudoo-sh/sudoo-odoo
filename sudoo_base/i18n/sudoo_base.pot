@@ -1496,3 +1496,33 @@ msgstr ""
 #: code:addons/sudoo_base/models/sudoo_instance.py:0
 msgid "This instance was deleted on the panel."
 msgstr ""
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
+msgid "%s was deleted on the panel."
+msgstr ""
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
+msgid "The panel answered for another instance. Try again in a minute."
+msgstr ""
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
+msgid "%s is kept until it is deleted; it needs no more time."
+msgstr ""
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
+msgid "%(name)s already has the longest lifetime your administrator allows (%(days)s days)."
+msgstr ""
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/wizard/sudoo_instance_create.py:0
+msgid "The panel did not say which instance it creates. Ask your administrator before you try again."
+msgstr ""
