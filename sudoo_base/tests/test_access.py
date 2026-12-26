@@ -248,3 +248,50 @@ class TestAccess(TransactionCase):
             self.run_create(wizard)
         with faked():
             self.assertTrue(self.wizard(user=self.admin).free_form)
+
+    def test_panel_buttons_are_for_administrators(self):
+        """Test connection and Read instances now ask the panel for an administrator of the panel's company only."""
+        portal = new_test_user(self.env, login="portal_sudoo", groups="base.group_portal", lang="en_US")
+        for user in (portal, self.outsider, self.user, self.lead):
+            for action in ("action_test_connection", "action_sync"):
+                with self.subTest(user=user.login, action=action), faked() as request:
+                    with self.assertRaises(AccessError):
+                        getattr(self.server.with_user(user), action)()
+                    request.assert_not_called()
+        self.server.company_id = self.env["res.company"].create({"name": "Another company"})
+        for action in ("action_test_connection", "action_sync"):
+            with self.subTest(company="another", action=action), faked() as request:
+                with self.assertRaises(AccessError):
+                    getattr(self.server.with_user(self.admin), action)()
+                request.assert_not_called()
+        self.server.company_id = self.env.company
+        with faked() as request:
+            self.server.with_user(self.admin).action_test_connection()
+            self.assertTrue(self.server.with_user(self.admin).action_sync())
+            request.assert_called()
+
+    def test_more_time_ends_at_the_longest_lifetime(self):
+        """Team leads give more time up to the longest lifetime; asking again there sends nothing to the panel."""
+        mine = self.instance("mine", self.lead, lifetime_days=20)
+        as_lead = mine.with_user(self.lead)
+        with faked():
+            as_lead.action_extend()
+            self.assertEqual(mine.lifetime_days, 27)
+            as_lead.action_extend()
+            self.assertEqual(mine.lifetime_days, 30)
+        for days in (30, 60):  # 60: set on the panel, longer than Odoo users may choose
+            mine.lifetime_days = days
+            with self.subTest(days=days), faked() as request:
+                with self.assertRaisesRegex(UserError, "longest lifetime"):
+                    as_lead.action_extend()
+                request.assert_not_called()
+            self.assertEqual(mine.lifetime_days, days)
+
+    def test_an_instance_that_is_kept_gets_no_end(self):
+        """An instance without a lifetime is kept until it is deleted; more time would give it an end."""
+        mine = self.instance("mine", self.lead, lifetime_days=0)
+        with faked() as request:
+            with self.assertRaisesRegex(UserError, "kept until"):
+                mine.with_user(self.lead).action_extend()
+            request.assert_not_called()
+        self.assertEqual(mine.lifetime_days, 0)

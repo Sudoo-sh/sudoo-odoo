@@ -2,6 +2,17 @@
 
 All notable changes to the Sudoo.sh apps for Odoo. Versions follow Odoo's scheme: `<Odoo series>.<major>.<minor>.<patch>`.
 
+## Unreleased
+
+### Fixed
+
+- A name used again starts a new record: the earlier instance's record keeps its people, its linked record and its
+  chatter, and shows its number after the name.
+- **Give more time** leaves an instance as it is when it has the longest lifetime already, or is kept until it is
+  deleted, and says so.
+- **Test connection** and **Read instances now** are for Sudoo.sh administrators, as the documentation says.
+- The answer of the panel to a creation or a start counts only for the instance it names.
+
 ## 1.2.0 (2026-12-03)
 
 For Odoo 20.0, 19.0, 18.0 and 17.0 (`<series>.1.2.0`). Works with Sudoo.sh panel 3.8 (checked against 3.8.6); older
