@@ -34,7 +34,7 @@ All calls need a token with the **Instances** scope (or **write**). What a token
 | `POST /instances/<name>/actions/pause` | **Pause**, and the pause of a closed record | User and above (not a production instance) | `{}` with `Idempotency-Key` | A job |
 | `POST /instances/<name>/actions/restart` | **Restart** | Team lead and above | `{}` with `Idempotency-Key` | A job |
 | `POST /instances/<name>/actions/backup` | **Back up** | Team lead and above | `{}` with `Idempotency-Key` | A job |
-| `PATCH /instances/<name>` | **Give more time** | Team lead and above (not a production instance) | `{"delete_after_days": N}`, where N is the instance's lifetime plus the default lifetime, at most the longest lifetime | The instance |
+| `PATCH /instances/<name>` | **Give more time** | Team lead and above (not a production instance) | `{"delete_after_days": N}`, where N is the instance's lifetime plus the default lifetime, at most the longest lifetime. Not sent for an instance that has it already or has no lifetime | The instance |
 | `DELETE /instances/<name>` | **Delete** | Administrator (not a production instance) | `{"confirm": "<name>"}` | none (204) |
 
 `<name>` must match `^[a-z0-9][a-z0-9-]{0,30}$`. The app refuses anything else before it sends a request, because the
@@ -63,3 +63,9 @@ and for calls with an `Idempotency-Key`.
 A double click on **Create** or on an instance button is harmless. The app keeps a hash of the creation request
 for the user, and opens the instance it already made. For a button, the panel answers the second request with the
 job already running, and the app posts nothing twice.
+
+## One record for one instance
+
+An instance that is created under a name used before gets a record of its own. The app tells the two apart by the
+panel's `created_at`. The earlier record keeps its person, its linked record and its chatter, is marked as deleted, and
+gets its number after the name (`sales-demo #12`), so it never sends anything about the new instance.
