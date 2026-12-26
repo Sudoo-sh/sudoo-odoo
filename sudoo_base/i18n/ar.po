@@ -1545,3 +1545,33 @@ msgstr "أُنشئت نسخة Sudoo.sh"
 #: code:addons/sudoo_base/models/sudoo_instance.py:0
 msgid "This instance was deleted on the panel."
 msgstr "حُذفت هذه النسخة على لوحة التحكم."
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
+msgid "%s was deleted on the panel."
+msgstr "حُذفت %s على لوحة التحكم."
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
+msgid "The panel answered for another instance. Try again in a minute."
+msgstr "أجابت لوحة التحكم عن نسخة أخرى. حاول مجدداً بعد دقيقة."
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
+msgid "%s is kept until it is deleted; it needs no more time."
+msgstr "تبقى %s حتى تُحذف، ولا تحتاج إلى وقت إضافي."
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/models/sudoo_instance.py:0
+msgid "%(name)s already has the longest lifetime your administrator allows (%(days)s days)."
+msgstr "لدى %(name)s أطول عمر يسمح به المدير (%(days)s يوماً)."
+
+#. module: sudoo_base
+#. odoo-python
+#: code:addons/sudoo_base/wizard/sudoo_instance_create.py:0
+msgid "The panel did not say which instance it creates. Ask your administrator before you try again."
+msgstr "لم تذكر لوحة التحكم اسم النسخة التي تنشئها. اسأل المدير قبل أن تحاول مجدداً."
